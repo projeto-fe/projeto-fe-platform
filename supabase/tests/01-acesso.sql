@@ -1152,4 +1152,73 @@ set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 select espera((select count(*) from boletins) = 0, 'conta do portal não lê boletim');
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Famílias, moedas Fé e mercadinho
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into familias (id, nome) values ('fa000000-0000-0000-0000-000000000001', 'Família de Teste');
+insert into familia_criancas (crianca_id, familia_id)
+  select id, 'fa000000-0000-0000-0000-000000000001' from criancas order by id limit 1;
+insert into produtos (id, nome, preco, estoque)
+  values ('b0000000-0000-0000-0000-000000000001', 'Arroz', 1, 5);
+
+do $$
+declare
+  antes integer;
+begin
+  select saldo into antes from saldos_das_familias;
+  begin
+    perform registrar_compra('fa000000-0000-0000-0000-000000000001',
+      jsonb_build_array(jsonb_build_object('produto_id', 'b0000000-0000-0000-0000-000000000001',
+        'quantidade', greatest(antes, 0) + 1)));
+    raise exception 'FALHOU: comprou sem saldo ou estoque';
+  exception when raise_exception then
+    if sqlerrm like 'FALHOU%' then raise; end if;
+  end;
+end $$;
+select espera((select count(*) from compras) = 0, 'compra recusada não deixa rastro');
+select espera((select estoque from produtos) = 5, 'compra recusada não baixa estoque');
+
+insert into motivos_pontuacao (id, rotulo, valor) values
+  ('d0000000-0000-0000-0000-000000000001', 'Teste ganha', 1000),
+  ('d0000000-0000-0000-0000-000000000002', 'Teste perde', -2000);
+create temp table base as select saldo from saldos_das_familias;
+insert into pontuacao_eventos (crianca_id, motivo_id, valor_aplicado, lancado_por)
+  select crianca_id, 'd0000000-0000-0000-0000-000000000001', 0, auth.uid() from familia_criancas;
+select registrar_compra('fa000000-0000-0000-0000-000000000001',
+  '[{"produto_id":"b0000000-0000-0000-0000-000000000001","quantidade":2}]');
+select espera((select saldo from saldos_das_familias) = (select saldo from base) + 998, 'compra desconta do saldo');
+select espera((select estoque from produtos) = 3, 'compra baixa o estoque');
+
+insert into pontuacao_eventos (crianca_id, motivo_id, valor_aplicado, lancado_por)
+  select crianca_id, 'd0000000-0000-0000-0000-000000000002', 0, auth.uid() from familia_criancas;
+select espera((select saldo from saldos_das_familias) = (select saldo from base) - 1002, 'ponto negativo desconta');
+select espera((select saldo from saldos_das_familias) < 0, 'saldo pode ficar negativo');
+
+do $$
+begin
+  insert into compras (familia_id, total) values ('fa000000-0000-0000-0000-000000000001', 1);
+  raise exception 'FALHOU: compra gravada por fora da função';
+exception when insufficient_privilege then null;
+end $$;
+
+select cancelar_compra(id) from compras;
+select espera((select saldo from saldos_das_familias) = (select saldo from base) - 1000, 'cancelar devolve as moedas');
+drop table base;
+select espera((select estoque from produtos) = 5, 'cancelar devolve o estoque');
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from familias) = 0, 'voluntário não lê família');
+do $$
+begin
+  perform registrar_compra('fa000000-0000-0000-0000-000000000001', '[]');
+  raise exception 'FALHOU: voluntário registrou compra';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera((select count(*) from familias) = 0, 'conta do portal não lê família');
+reset role;
+
 \echo 'Todos os testes passaram.'

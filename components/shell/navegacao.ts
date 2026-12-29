@@ -8,6 +8,8 @@ import {
   UserCheck,
   Tent,
   Wallet,
+  House,
+  ShoppingBasket,
   type LucideIcon,
 } from "lucide-react";
 
@@ -36,9 +38,11 @@ export const NAVEGACAO: ItemDeNavegacao[] = [
   { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Star, grupo: "operacao", noCelular: true },
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
   { href: "/acampamentos", rotulo: "Acampamentos", rotuloCurto: "Acampar", icone: Tent, grupo: "operacao" },
+  { href: "/familias", rotulo: "Famílias", rotuloCurto: "Famílias", icone: House, grupo: "operacao", somenteGestao: true },
+  { href: "/mercadinho", rotulo: "Mercadinho", rotuloCurto: "Mercadinho", icone: ShoppingBasket, grupo: "operacao", somenteGestao: true },
   { href: "/financeiro", rotulo: "Financeiro", rotuloCurto: "Financeiro", icone: Wallet, grupo: "administracao", somenteFinanceiro: true },
   { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao" },
-  { href: "/acessos", rotulo: "Famílias e cadastros", rotuloCurto: "Famílias", icone: UserCheck, grupo: "administracao", somenteGestao: true },
+  { href: "/acessos", rotulo: "Acessos das famílias", rotuloCurto: "Acessos", icone: UserCheck, grupo: "administracao", somenteGestao: true },
   { href: "/pessoas", rotulo: "Pessoas e acessos", rotuloCurto: "Pessoas", icone: ShieldCheck, grupo: "administracao", somenteAdmin: true },
   // Conta saiu da barra do celular para abrir vaga ao calendário. No
   // celular, conta e saída agora vivem no avatar do topo (ver AppShell);

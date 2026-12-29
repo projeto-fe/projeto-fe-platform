@@ -42,13 +42,16 @@ export default async function Portal() {
   const criancas = await Promise.all(
     ((data ?? []) as Crianca[]).map(async (crianca) => {
       const alvo = { p_crianca: crianca.crianca_id };
-      const [extrato, atividades, imagem] = await Promise.all([
+      const [extrato, atividades, imagem, moedas] = await Promise.all([
         supabase.rpc("portal_extrato", alvo),
         supabase.rpc("portal_atividades", alvo),
         supabase.rpc("portal_uso_de_imagem", alvo),
+        supabase.rpc("portal_moedas", alvo),
       ]);
       return {
         ...crianca,
+        // nulo quando a criança não está em família nenhuma
+        moedas: moedas.data as number | null,
         imagem: ((imagem.data ?? []) as { situacao: SituacaoDeImagem }[])[0]?.situacao,
         extrato: (extrato.data ?? []) as Lancamento[],
         atividades: (atividades.data ?? []) as Atividade[],
@@ -89,6 +92,12 @@ export default async function Portal() {
             </CardHeader>
 
             <CardBody className="flex flex-col gap-4">
+              {typeof crianca.moedas === "number" ? (
+                <p className="text-sm">
+                  <span className="font-semibold">Moedas Fé da família:</span>{" "}
+                  <span className="tabular-nums">{crianca.moedas}</span>
+                </p>
+              ) : null}
               <p className="text-sm">
                 <span className="font-semibold">Uso de imagem:</span>{" "}
                 <span className="text-ink-muted">

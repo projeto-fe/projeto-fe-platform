@@ -16,7 +16,7 @@ import { alternarAcessoDoPortal, recusarPedido } from "./actions";
 import { BotaoDeReenvio, FormularioDeAprovacao, FormularioDeResponsavel } from "./formularios";
 
 export const metadata: Metadata = {
-  title: "Famílias e cadastros",
+  title: "Acessos das famílias",
   description: "Pedidos de cadastro para aprovar e quem de fora da equipe tem acesso.",
 };
 
@@ -56,7 +56,7 @@ export default async function Acessos() {
   return (
     <>
       <CabecalhoDaPagina
-        titulo="Famílias e cadastros"
+        titulo="Acessos das famílias"
         descricao="O responsável autoriza e a coordenação aprova. Sem a autorização, o cadastro não é criado."
       />
 
