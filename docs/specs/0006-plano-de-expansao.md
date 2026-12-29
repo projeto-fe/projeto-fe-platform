@@ -1,7 +1,8 @@
 # Spec 0006: Plano de expansão do portal
 
 - Status: fase 0, acessos da fase 1 e uso de imagem (fase 2, enviado pela equipe) implementados;
-  cadastro de famílias (dados da casa) e envio pela família pendentes
+  acampamentos (fase 3) com inscrição, autorização e conferência por criança; cadastro de famílias
+  (dados da casa) e envio pela família pendentes
 - Data: 2026-12-29
 
 ## O que foi pedido
@@ -74,6 +75,8 @@ na tela pública.
   coordenação.
 - **Acampamentos**: `acampamentos` (nome, local, datas, vagas, custo), `acampamento_participantes` e
   `acampamento_checklist` (itens definidos por acampamento, marcados por criança).
+  Feito: `acampamentos`, `acampamento_participantes`, `acampamento_itens` e `acampamento_marcas`.
+  A autorização é um tipo a mais em `documentos_crianca`. A família ainda não a vê no portal.
 - **Boletim**: `notas_escolares` (criança, ano, bimestre, matéria, nota em décimos inteiros) e a foto
   do boletim.
 - **Moeda Fé**: extrato por família, evento imutável como o ADR 0003. Entra por ponto do IDE JOGAI ou
