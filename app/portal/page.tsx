@@ -6,6 +6,7 @@ import { Logo } from "@/components/marca/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EstadoVazio } from "@/components/ui/estado-vazio";
+import { SITUACOES_DE_IMAGEM, type SituacaoDeImagem } from "@/lib/imagem";
 import { rotuloDaRecorrencia } from "@/lib/recorrencia";
 import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
@@ -41,12 +42,14 @@ export default async function Portal() {
   const criancas = await Promise.all(
     ((data ?? []) as Crianca[]).map(async (crianca) => {
       const alvo = { p_crianca: crianca.crianca_id };
-      const [extrato, atividades] = await Promise.all([
+      const [extrato, atividades, imagem] = await Promise.all([
         supabase.rpc("portal_extrato", alvo),
         supabase.rpc("portal_atividades", alvo),
+        supabase.rpc("portal_uso_de_imagem", alvo),
       ]);
       return {
         ...crianca,
+        imagem: ((imagem.data ?? []) as { situacao: SituacaoDeImagem }[])[0]?.situacao,
         extrato: (extrato.data ?? []) as Lancamento[],
         atividades: (atividades.data ?? []) as Atividade[],
       };
@@ -86,6 +89,12 @@ export default async function Portal() {
             </CardHeader>
 
             <CardBody className="flex flex-col gap-4">
+              <p className="text-sm">
+                <span className="font-semibold">Uso de imagem:</span>{" "}
+                <span className="text-ink-muted">
+                  {SITUACOES_DE_IMAGEM[crianca.imagem ?? "sem_registro"].rotulo}
+                </span>
+              </p>
               <section className="flex flex-col gap-1.5">
                 <h3 className="text-sm font-semibold">Atividades</h3>
                 {crianca.atividades.length === 0 ? (

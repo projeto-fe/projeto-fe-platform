@@ -2,7 +2,8 @@ import { criarClienteAdministrativo } from "@/lib/supabase/server";
 
 const BUCKET = "arquivos";
 const TIPOS_ACEITOS = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-const TAMANHO_MAXIMO = 20 * 1024 * 1024; // 20 MB
+// Abaixo do teto de 4,5 MB de uma requisição na Vercel (ver next.config.ts).
+const TAMANHO_MAXIMO = 4 * 1024 * 1024; // 4 MB
 
 type ResultadoDoEnvio = { erro?: string };
 
@@ -12,7 +13,7 @@ export async function enviarArquivo(caminho: string, arquivo: File): Promise<Res
     return { erro: "Envie um PDF, JPEG, PNG ou WEBP." };
   }
   if (arquivo.size > TAMANHO_MAXIMO) {
-    return { erro: "O arquivo precisa ter no máximo 20 MB." };
+    return { erro: "O arquivo precisa ter no máximo 4 MB." };
   }
   if (arquivo.size === 0) {
     return { erro: "Escolha um arquivo." };

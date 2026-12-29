@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AvisoDoFormulario, Campo, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
 import { Checkbox } from "@/components/ui/checkbox";
+import { comArquivoReduzido } from "@/lib/reduzir-imagem";
 
 import { aprovarPedido, convidarResponsavel, reenviarConvite, type EstadoDoAcesso } from "./actions";
 
@@ -18,7 +19,7 @@ const inicial: EstadoDoAcesso = {};
  */
 function comAvisoFixo(acao: (a: EstadoDoAcesso, d: FormData) => Promise<EstadoDoAcesso>) {
   return async (anterior: EstadoDoAcesso, dados: FormData) => {
-    const resultado = await acao(anterior, dados);
+    const resultado = await acao(anterior, await comArquivoReduzido(dados));
     if (resultado.sucesso) toast.success(resultado.sucesso, { duration: Infinity, closeButton: true, className: "break-all" });
     return resultado;
   };

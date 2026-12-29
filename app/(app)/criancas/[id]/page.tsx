@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { CabecalhoDaPagina, CorpoDaPagina } from "@/components/shell/cabecalho-da-pagina";
+import { Button } from "@/components/ui/button";
 import { PainelDeFrequencia } from "@/components/calendario/painel-de-frequencia";
 import { carregarFrequenciaDaCrianca } from "@/lib/calendario-dados";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
@@ -55,6 +57,9 @@ export default async function EditarCrianca({ params }: { params: Promise<{ id: 
           atividades={atividades}
           podeVerSensiveis={podeVerSensiveis}
         />
+        <Button asChild variant="outline" className="w-fit">
+          <Link href={`/autorizacoes/${id}`}>Autorização de uso de imagem</Link>
+        </Button>
         <PainelDeFrequencia frequencia={frequencia} />
       </CorpoDaPagina>
     </>
