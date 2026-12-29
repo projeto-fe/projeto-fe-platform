@@ -78,7 +78,11 @@ export function AbrirCadastro({
             valores={valores}
             atividades={atividades}
             podeVerSensiveis={podeVerSensiveis}
-            aoSalvar={() => setAberto(false)}
+            aoSalvar={() => {
+              setAberto(false);
+              // reabrir busca de novo, para não mostrar o que ficou velho
+              setValores(undefined);
+            }}
           />
         ) : (
           <>

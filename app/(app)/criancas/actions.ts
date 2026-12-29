@@ -9,6 +9,8 @@ import { enviarFoto, removerFoto } from "@/lib/fotos-dados";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
+import { carregarImagem } from "./imagem-dados";
+import { gravarRegistroDeImagem, lerRegistroDeImagem } from "./imagem-registro";
 import { montarValores, type ValoresDaCrianca } from "./valores";
 
 export type EstadoDaCrianca = { erro?: string; sucesso?: string };
@@ -74,6 +76,11 @@ export async function salvarCrianca(
   if (!analise.success) {
     return { erro: analise.error.issues[0]?.message ?? "Confira os campos." };
   }
+
+  // Só coordenação e administração registram; confere antes de gravar o resto.
+  const imagem =
+    pessoa.isAdmin || pessoa.coordenaAlgumaArea ? lerRegistroDeImagem(dados) : { registro: null };
+  if (imagem.erro) return { erro: imagem.erro };
 
   const v = analise.data;
   const id = dados.get("id") ? String(dados.get("id")) : null;
@@ -147,7 +154,17 @@ export async function salvarCrianca(
 
   // Sem redirect: quem chamou decide o que fazer. O diálogo fecha sobre a
   // lista já atualizada; a página própria volta para a lista.
-  return { sucesso: id ? "Cadastro atualizado." : "Criança cadastrada." };
+  const salvo = id ? "Cadastro atualizado." : "Criança cadastrada.";
+  if (imagem.registro) {
+    const { erro } = await gravarRegistroDeImagem(supabase, pessoa.id, criancaId!, imagem.registro);
+    if (erro) {
+      const aviso = `O uso de imagem não foi registrado: ${erro}`;
+      // Cadastro novo já existe: devolver erro faria salvar de novo e duplicar.
+      return id ? { erro: aviso } : { sucesso: `${salvo} ${aviso}` };
+    }
+  }
+
+  return { sucesso: salvo };
 }
 
 /**
@@ -163,15 +180,18 @@ export async function carregarCadastroDaCrianca(
   await exigirPessoaLogada();
   const supabase = await criarClienteDoServidor();
 
-  const [crianca, sensiveis, inscricoes] = await Promise.all([
+  const [crianca, sensiveis, inscricoes, imagem] = await Promise.all([
     supabase.from("criancas").select("*").eq("id", id).maybeSingle(),
     supabase.from("criancas_dados_sensiveis").select("*").eq("crianca_id", id).maybeSingle(),
     supabase.from("crianca_atividades").select("atividade_id").eq("crianca_id", id),
+    carregarImagem(supabase, id),
   ]);
 
   if (!crianca.data) return { erro: "Este cadastro não existe mais." };
 
-  return { valores: montarValores(crianca.data, sensiveis.data, inscricoes.data ?? []) };
+  return {
+    valores: { ...montarValores(crianca.data, sensiveis.data, inscricoes.data ?? []), imagem },
+  };
 }
 
 /**

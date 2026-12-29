@@ -20,6 +20,7 @@ import { UploadDeFoto } from "@/components/ui/upload-de-foto";
 import { caminhoFotoDaCrianca, urlDaFoto } from "@/lib/fotos";
 
 import { enviarFotoDaCrianca, removerFotoDaCrianca } from "./actions";
+import { UsoDeImagem } from "./uso-de-imagem";
 
 import type { Atividade, ValoresDaCrianca } from "./valores";
 
@@ -411,6 +412,8 @@ export function CamposDaCrianca({
           </AvisoDoFormulario>
         </SecaoDoFormulario>
       )}
+
+      <UsoDeImagem imagem={valores.imagem} podeRegistrar={podeVerSensiveis} hoje={hoje} />
 
       <SecaoDoFormulario
         id="observacoes"

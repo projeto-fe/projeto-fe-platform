@@ -49,7 +49,7 @@ export default async function Inicio() {
   const supabase = await criarClienteDoServidor();
   const leSensiveis = pessoa.isAdmin || pessoa.coordenaAlgumaArea;
 
-  const [criancas, equipe, ranking, lancamentosDaSemana, areas, eventos, autorizadas, convites, imagem] =
+  const [criancas, equipe, ranking, lancamentosDaSemana, areas, eventos, autorizadas, convites] =
     await Promise.all([
       supabase.from("criancas").select("id", { count: "exact" }).eq("ativo", true),
       supabase.from("perfis").select("id", { count: "exact", head: true }).eq("ativo", true),
@@ -72,7 +72,6 @@ export default async function Inicio() {
       pessoa.isAdmin
         ? supabase.from("convites").select("expira_em").is("aceito_em", null)
         : Promise.resolve({ data: [] as { expira_em: string }[] }),
-      supabase.rpc("situacoes_de_imagem"),
     ]);
 
   const totalCriancas = criancas.count ?? 0;
@@ -83,13 +82,6 @@ export default async function Inicio() {
 
   const comTermo = new Set((autorizadas.data ?? []).map((a) => a.crianca_id));
   const semTermo = (criancas.data ?? []).filter((c) => !comTermo.has(c.id)).length;
-
-  const comImagem = new Set(
-    ((imagem.data ?? []) as { crianca_id: string; situacao: string }[])
-      .filter((s) => s.situacao === "autorizada")
-      .map((s) => s.crianca_id),
-  );
-  const semImagem = (criancas.data ?? []).filter((c) => !comImagem.has(c.id)).length;
 
   const convitesVencidos = (convites.data ?? []).filter(
     (c) => new Date(c.expira_em) < new Date(),
@@ -169,13 +161,6 @@ export default async function Inicio() {
             valor={totalDaSemana}
             detalhe="desde segunda"
             href="/jogai"
-          />
-          <Indicador
-            rotulo="Sem uso de imagem"
-            valor={semImagem}
-            detalhe="não fotografar"
-            href="/autorizacoes?ver=pendentes"
-            tom="atencao"
           />
           {leSensiveis ? (
             <Indicador

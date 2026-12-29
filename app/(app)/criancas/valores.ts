@@ -1,5 +1,21 @@
 /** Forma do cadastro na tela, e a tradução do que vem do banco para ela. */
 
+import type { SituacaoDeImagem } from "@/lib/imagem";
+
+export type ImagemDaCrianca = {
+  /** `null` quando não deu para consultar. */
+  situacao: SituacaoDeImagem | null;
+  historico: {
+    id: string;
+    situacao: SituacaoDeImagem;
+    responsavel_nome: string | null;
+    data: string;
+    valida_ate: string | null;
+    arquivo: string | null;
+    observacao: string | null;
+  }[];
+};
+
 export type ValoresDaCrianca = {
   id?: string;
   /** Gerada pelo banco, nunca digitada. Ausente enquanto a criança não existe. */
@@ -14,6 +30,7 @@ export type ValoresDaCrianca = {
   uniforme?: string | null;
   observacoes_gerais?: string | null;
   atividades?: string[];
+  imagem?: ImagemDaCrianca;
   sensiveis?: {
     cep?: string | null;
     logradouro?: string | null;
