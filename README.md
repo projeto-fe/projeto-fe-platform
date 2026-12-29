@@ -51,6 +51,8 @@ Next.js (App Router), Supabase (Postgres, Auth, Storage) e Vercel. Detalhes e mo
 | [0003](docs/specs/0003-estrutura-e-acessos.md) | Estrutura, pessoas e acessos |
 | [0004](docs/specs/0004-redesenho-da-interface.md) | Redesenho da interface |
 | [0005](docs/specs/0005-calendario-e-presenca.md) | Calendário de atividades e presença |
+| [0006](docs/specs/0006-plano-de-expansao.md) | Plano de expansão do portal |
+| [0007](docs/specs/0007-financeiro.md) | Financeiro |
 
 ## Rodar localmente
 

@@ -108,5 +108,5 @@ Exclusão é lógica, com registro na auditoria.
    faixa de idade por atividade.
 3. **Moeda Fé**: quantas moedas vale um ponto, e ponto negativo tira moeda? Recomendado: 1 para 1,
    sem deixar o saldo ficar negativo.
-4. **Financeiro**: o instituto usa cartão de crédito e precisa de prestação de contas por doação ou
-   edital (verba carimbada)? O Pilar não tem verba carimbada; seria acréscimo.
+4. **Decidido:** o instituto usa cartão de crédito e precisa prestar contas de verba carimbada.
+   Ver [spec 0007](0007-financeiro.md).

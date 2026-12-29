@@ -149,6 +149,27 @@ export async function alternarAcesso(dados: FormData) {
   revalidatePath("/pessoas");
 }
 
+export async function alternarFinanceiro(dados: FormData) {
+  const pessoa = await exigirPessoaLogada();
+  if (!pessoa.isAdmin) return;
+
+  const alvo = String(dados.get("usuario_id"));
+  const liberar = dados.get("liberar") === "sim";
+  const supabase = await criarClienteDoServidor();
+  const { error } = await supabase.from("perfis").update({ financeiro: liberar }).eq("id", alvo);
+  if (error) throw new Error("Não foi possível mudar o acesso ao financeiro.");
+
+  await registrarAuditoria({
+    atorId: pessoa.id,
+    acao: liberar ? "liberou o financeiro" : "tirou do financeiro",
+    entidade: "perfis",
+    entidadeId: alvo,
+    sensivel: true,
+  });
+
+  revalidatePath("/pessoas");
+}
+
 export type EstadoDoAcesso = { erro?: string; sucesso?: string };
 
 const vinculoDaPessoa = z.object({
