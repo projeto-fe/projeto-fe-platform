@@ -25,8 +25,14 @@ Administrador e quem o administrador marcar como financeiro, em Pessoas e acesso
 - Fatura paga trava os lançamentos dela; desfaz-se o pagamento para corrigir.
 - Somas são feitas no banco.
 
+## Folha
+
+Feita depois: `vinculos_da_equipe` marca voluntário ou remunerado, `fin_colaboradores` guarda o
+salário (com ou sem acesso ao sistema) e `fin_gerar_folha` lança uma despesa por pessoa e por mês,
+sem repetir. Sem encargos, férias ou décimo terceiro calculados.
+
 ## O que ficou para depois
 
-Folha dos colaboradores remunerados (depende do vínculo voluntário ou remunerado), importação de
+Importação de
 planilha, exportar relatórios, anexar comprovante, rateio de um lançamento entre várias áreas e
 campanhas ou acampamentos como centro de custo.
