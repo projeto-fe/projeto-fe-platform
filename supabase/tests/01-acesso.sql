@@ -1221,4 +1221,37 @@ set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 select espera((select count(*) from familias) = 0, 'conta do portal não lê família');
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Avisos: cada público vê só o seu
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into avisos (titulo, texto, publico) values
+  ('Geral', 'x', 'todos'), ('Equipe', 'x', 'equipe'),
+  ('Responsáveis', 'x', 'familias'), ('Jovens', 'x', 'adolescentes');
+select espera(avisos_nao_lidos() = 0, 'quem escreveu não vê como novo');
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from avisos) = 2, 'voluntário vê só os da equipe');
+select espera(avisos_nao_lidos() = 2, 'conta os não lidos');
+insert into avisos_lidos (aviso_id) select id from avisos where titulo = 'Geral';
+select espera(avisos_nao_lidos() = 1, 'lido sai da conta');
+do $$
+begin
+  insert into avisos (titulo, texto, publico) values ('n', 'x', 'todos');
+  raise exception 'FALHOU: voluntário publicou aviso';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera((select count(*) from avisos) = 0, 'conta do portal não lê a tabela');
+select espera((select count(*) from portal_avisos()) = 2, 'conta do portal vê o geral e o do seu tipo');
+select espera(
+  not exists (select 1 from portal_avisos() where titulo = 'Equipe'),
+  'aviso da equipe não vai para o portal');
+select portal_ler_aviso(aviso_id) from portal_avisos();
+select portal_ler_aviso(aviso_id) from portal_avisos();
+select espera((select bool_and(lido) from portal_avisos()), 'portal marca como lido, sem duplicar');
+reset role;
+
 \echo 'Todos os testes passaram.'

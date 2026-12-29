@@ -11,6 +11,8 @@ import { rotuloDaRecorrencia } from "@/lib/recorrencia";
 import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
+import { lerAviso } from "./actions";
+
 export const metadata: Metadata = { title: "Meu acompanhamento", robots: { index: false } };
 
 type Crianca = { crianca_id: string; nome_completo: string; matricula: number; pontos: number };
@@ -34,11 +36,15 @@ const dataCurta = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
+type Aviso = { aviso_id: string; titulo: string; texto: string; criado_em: string; lido: boolean };
+
 export default async function Portal() {
   const conta = await exigirContaDoPortal();
   const supabase = await criarClienteDoServidor();
 
   const { data } = await supabase.rpc("portal_minhas_criancas");
+  const avisos = ((await supabase.rpc("portal_avisos")).data ?? []) as Aviso[];
+  const novos = avisos.filter((a) => !a.lido).length;
   const criancas = await Promise.all(
     ((data ?? []) as Crianca[]).map(async (crianca) => {
       const alvo = { p_crianca: crianca.crianca_id };
@@ -71,6 +77,34 @@ export default async function Portal() {
       </header>
 
       <h1 className="font-display text-2xl font-semibold tracking-tight">Olá, {conta.nome}</h1>
+
+      {avisos.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Avisos{novos ? ` · ${novos} ${novos === 1 ? "novo" : "novos"}` : ""}</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <ul className="flex flex-col divide-y divide-line text-sm">
+              {avisos.map((a) => (
+                <li key={a.aviso_id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+                  <span className={a.lido ? "text-ink-muted" : "font-semibold"}>
+                    {dataCurta.format(new Date(a.criado_em))} · {a.titulo}
+                  </span>
+                  <p className="whitespace-pre-line text-ink-muted">{a.texto}</p>
+                  {a.lido ? null : (
+                    <form action={lerAviso}>
+                      <input type="hidden" name="id" value={a.aviso_id} />
+                      <Button type="submit" variant="outline" size="sm">
+                        Li este aviso
+                      </Button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      ) : null}
 
       {criancas.length === 0 ? (
         <Card>
