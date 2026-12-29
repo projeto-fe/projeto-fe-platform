@@ -960,4 +960,97 @@ select espera((select count(*) from documentos_crianca) = 0,
   'conta do portal não lê os documentos');
 reset role;
 
+-- ------------------------------------------------------------ financeiro
+set role authenticated;
+set "request.jwt.claim.sub" = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from fin_categorias) = 0, 'voluntário não lê o financeiro');
+do $$
+begin
+  insert into fin_contas (nome) values ('Conta indevida');
+  raise exception 'FALHOU: voluntário criou conta';
+exception when insufficient_privilege then
+  raise notice 'ok    voluntário não lança no financeiro';
+end $$;
+do $$
+begin
+  update perfis set financeiro = true where id = '33333333-3333-3333-3333-333333333333';
+  raise exception 'FALHOU: liberou o próprio financeiro';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+  raise notice 'ok    ninguém libera o financeiro para si';
+end $$;
+
+set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+update perfis set financeiro = true where id = '33333333-3333-3333-3333-333333333333';
+set "request.jwt.claim.sub" = '33333333-3333-3333-3333-333333333333';
+
+insert into fin_contas (id, nome, saldo_inicial) values
+  ('f0000000-0000-0000-0000-000000000001', 'Banco', 100000),
+  ('f0000000-0000-0000-0000-000000000002', 'Caixa', 0);
+insert into fin_cartoes (id, nome, dia_fechamento, dia_vencimento) values
+  ('f0000000-0000-0000-0000-000000000003', 'Cartão', 20, 5);
+insert into fin_verbas (id, nome) values ('f0000000-0000-0000-0000-000000000004', 'Edital Fictício');
+
+insert into fin_lancamentos (tipo, descricao, valor, data, vencimento, pago_em, conta_id, categoria_id, verba_id)
+select 'receita', 'Repasse', 50000, '2026-03-10', '2026-03-10', '2026-03-10',
+       'f0000000-0000-0000-0000-000000000001', id, 'f0000000-0000-0000-0000-000000000004'
+  from fin_categorias where tipo = 'receita' limit 1;
+-- compra depois do fechamento
+insert into fin_lancamentos (id, tipo, descricao, valor, data, vencimento, cartao_id, categoria_id, verba_id)
+select 'f0000000-0000-0000-0000-000000000005', 'despesa', 'Lanche', 3000, '2026-03-25', '2026-03-25',
+       'f0000000-0000-0000-0000-000000000003', id, 'f0000000-0000-0000-0000-000000000004'
+  from fin_categorias where tipo = 'despesa' limit 1;
+
+select espera(
+  (select fatura_mes = '2026-04-01' and vencimento = '2026-05-05' from fin_lancamentos
+    where id = 'f0000000-0000-0000-0000-000000000005'),
+  'compra depois do fechamento vai para a fatura seguinte');
+select espera(
+  (select saldo from fin_saldos() where conta_id = 'f0000000-0000-0000-0000-000000000001') = 150000,
+  'compra no cartão não mexe no saldo antes de pagar a fatura');
+
+select fin_pagar_fatura('f0000000-0000-0000-0000-000000000003', '2026-04-01',
+                        'f0000000-0000-0000-0000-000000000001', '2026-05-05');
+insert into fin_transferencias (de_conta_id, para_conta_id, valor, data) values
+  ('f0000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000002', 10000, '2026-05-06');
+select espera(
+  (select saldo from fin_saldos() where conta_id = 'f0000000-0000-0000-0000-000000000001') = 137000,
+  'saldo soma receita, fatura paga e transferência');
+select espera(
+  (select recebido - gasto - comprometido from fin_resumo_de_verbas()
+    where verba_id = 'f0000000-0000-0000-0000-000000000004') = 47000,
+  'a verba mostra o que sobrou');
+
+do $$
+begin
+  update fin_lancamentos set valor = 1 where id = 'f0000000-0000-0000-0000-000000000005';
+  raise exception 'FALHOU: mudou fatura paga';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+  raise notice 'ok    lançamento de fatura paga não muda';
+end $$;
+do $$
+begin
+  delete from fin_lancamentos;
+  raise exception 'FALHOU: apagou lançamento';
+exception when insufficient_privilege then
+  raise notice 'ok    lançamento não é apagado';
+end $$;
+do $$
+begin
+  insert into fin_lancamentos (tipo, descricao, valor, data, vencimento, categoria_id)
+  select 'receita', 'Categoria trocada', 100, '2026-03-10', '2026-03-10', id
+    from fin_categorias where tipo = 'despesa' limit 1;
+  raise exception 'FALHOU: categoria de outro tipo';
+exception when foreign_key_violation then
+  raise notice 'ok    receita não usa categoria de despesa';
+end $$;
+
+set "request.jwt.claim.sub" = '44444444-4444-4444-4444-444444444444';
+select espera(
+  (select count(*) from fin_lancamentos) = 0 and (select count(*) from fin_extrato) = 0
+    and (select count(*) from fin_saldos()) = 0,
+  'conta do portal não alcança o financeiro');
+reset role;
+
 \echo 'Todos os testes passaram.'

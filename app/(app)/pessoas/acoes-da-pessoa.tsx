@@ -1,13 +1,13 @@
 "use client";
 
-import { RotateCcw, SlidersHorizontal, UserMinus } from "lucide-react";
+import { RotateCcw, SlidersHorizontal, UserMinus, Wallet } from "lucide-react";
 import * as React from "react";
 
 import { Confirmacao } from "@/components/ui/confirmacao";
 import { Menu, MenuConteudo, MenuGatilho, MenuItem, MenuSeparador } from "@/components/ui/menu";
 
 import { GerenciarAcesso, type Area, type Vinculo } from "./acesso";
-import { alternarAcesso } from "./actions";
+import { alternarAcesso, alternarFinanceiro } from "./actions";
 
 type Props = {
   pessoa: {
@@ -17,6 +17,7 @@ type Props = {
     isAdmin: boolean;
     ativo: boolean;
     vinculos: Vinculo[];
+    financeiro: boolean;
   };
   areas: Area[];
   souEu: boolean;
@@ -25,6 +26,7 @@ type Props = {
 export function AcoesDaPessoa({ pessoa, areas, souEu }: Props) {
   const [gerenciando, setGerenciando] = React.useState(false);
   const [alternando, setAlternando] = React.useState(false);
+  const [noFinanceiro, setNoFinanceiro] = React.useState(false);
 
   return (
     <>
@@ -35,6 +37,13 @@ export function AcoesDaPessoa({ pessoa, areas, souEu }: Props) {
             <SlidersHorizontal aria-hidden />
             Gerenciar acesso
           </MenuItem>
+
+          {pessoa.isAdmin ? null : (
+            <MenuItem onSelect={() => setNoFinanceiro(true)}>
+              <Wallet aria-hidden />
+              {pessoa.financeiro ? "Tirar do financeiro" : "Liberar financeiro"}
+            </MenuItem>
+          )}
 
           {souEu ? null : (
             <>
@@ -54,6 +63,23 @@ export function AcoesDaPessoa({ pessoa, areas, souEu }: Props) {
         souEu={souEu}
         aberto={gerenciando}
         aoMudarAberto={setGerenciando}
+      />
+
+      <Confirmacao
+        aberto={noFinanceiro}
+        aoMudarAberto={setNoFinanceiro}
+        titulo={
+          pessoa.financeiro ? `Tirar ${pessoa.nome} do financeiro?` : `Liberar o financeiro para ${pessoa.nome}?`
+        }
+        descricao={
+          pessoa.financeiro
+            ? "A pessoa deixa de ver e de lançar valores."
+            : "A pessoa passa a ver todos os valores e a lançar, editar e excluir."
+        }
+        rotuloConfirmar={pessoa.financeiro ? "Tirar acesso" : "Liberar"}
+        acao={alternarFinanceiro}
+        campos={{ usuario_id: pessoa.id, liberar: pessoa.financeiro ? "nao" : "sim" }}
+        mensagemDeSucesso="Acesso ao financeiro atualizado."
       />
 
       <Confirmacao
