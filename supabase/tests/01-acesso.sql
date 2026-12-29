@@ -906,4 +906,58 @@ end;
 $$;
 
 \echo ''
+-- ------------------------------------------------------------ uso de imagem
+set role authenticated;
+set "request.jwt.claim.sub" = '33333333-3333-3333-3333-333333333333';
+do $$
+begin
+  insert into documentos_crianca (crianca_id, situacao, data)
+  values ('cccccccc-0000-0000-0000-000000000001', 'enviada', current_date - 1);
+  raise exception 'FALHOU: voluntário registrou documento';
+exception when insufficient_privilege then
+  raise notice 'ok    voluntário não registra autorização de imagem';
+end $$;
+
+set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+do $$
+begin
+  insert into documentos_crianca (crianca_id, situacao, responsavel_nome, data)
+  values ('cccccccc-0000-0000-0000-000000000001', 'autorizada', 'Mãe Fictícia', current_date - 1);
+  raise exception 'FALHOU: autorizada sem arquivo';
+exception when check_violation then
+  raise notice 'ok    autorização sem o termo assinado é recusada';
+end $$;
+
+insert into documentos_crianca (crianca_id, situacao, responsavel_nome, data, arquivo)
+values ('cccccccc-0000-0000-0000-000000000001', 'autorizada', 'Mãe Fictícia',
+        current_date - 1, 'imagem/teste');
+
+set "request.jwt.claim.sub" = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from documentos_crianca) = 0,
+  'voluntário não lê quem assinou nem o arquivo');
+select espera(
+  (select situacao from situacoes_de_imagem()
+    where crianca_id = 'cccccccc-0000-0000-0000-000000000001') = 'autorizada',
+  'voluntário vê a situação do uso de imagem');
+
+set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+insert into documentos_crianca (crianca_id, situacao, responsavel_nome, data)
+values ('cccccccc-0000-0000-0000-000000000001', 'revogada', 'Mãe Fictícia', current_date - 1);
+select espera(
+  (select situacao from situacoes_de_imagem()
+    where crianca_id = 'cccccccc-0000-0000-0000-000000000001') = 'revogada',
+  'a revogação passa a valer');
+select espera((select count(*) from documentos_crianca) = 2,
+  'a autorização revogada continua registrada');
+
+set "request.jwt.claim.sub" = '44444444-4444-4444-4444-444444444444';
+select espera(
+  (select situacao from portal_uso_de_imagem('cccccccc-0000-0000-0000-000000000001')) = 'revogada',
+  'responsável vê a situação de quem está ligado à conta');
+select espera((select count(*) from situacoes_de_imagem()) = 0,
+  'conta do portal não vê a situação das outras crianças');
+select espera((select count(*) from documentos_crianca) = 0,
+  'conta do portal não lê os documentos');
+reset role;
+
 \echo 'Todos os testes passaram.'

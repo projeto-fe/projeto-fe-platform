@@ -1,6 +1,7 @@
 # Spec 0006: Plano de expansão do portal
 
-- Status: fase 0 e acessos da fase 1 implementados; cadastro de famílias (dados da casa) pendente
+- Status: fase 0, acessos da fase 1 e uso de imagem (fase 2, enviado pela equipe) implementados;
+  cadastro de famílias (dados da casa) e envio pela família pendentes
 - Data: 2026-12-29
 
 ## O que foi pedido
@@ -68,6 +69,9 @@ na tela pública.
 - **Documentos**: `documentos_modelo` (uso de imagem, saída para acampamento) e `documentos_crianca`
   (pendente, enviado aos pais, devolvido assinado, recusado, vencido) com arquivo em bucket privado.
   Revogação do uso de imagem fica registrada.
+  Feito para uso de imagem, sem `documentos_modelo`: `documentos_crianca` guarda um acontecimento
+  por linha e vale o mais recente. Toda a equipe vê a situação; termo e responsável, só a
+  coordenação.
 - **Acampamentos**: `acampamentos` (nome, local, datas, vagas, custo), `acampamento_participantes` e
   `acampamento_checklist` (itens definidos por acampamento, marcados por criança).
 - **Boletim**: `notas_escolares` (criança, ano, bimestre, matéria, nota em décimos inteiros) e a foto

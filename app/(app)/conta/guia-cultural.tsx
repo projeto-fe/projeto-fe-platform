@@ -71,7 +71,7 @@ export function GuiaCultural({ existe, url, podeEnviar }: { existe: boolean; url
             <Upload aria-hidden />
             {existe ? "Trocar arquivo" : "Enviar arquivo"}
           </Button>
-          <span className="text-xs text-ink-muted">PDF, JPEG, PNG ou WEBP, até 20 MB.</span>
+          <span className="text-xs text-ink-muted">PDF, JPEG, PNG ou WEBP, até 4 MB.</span>
           {erro ? (
             <AvisoDoFormulario tom="erro" className="mt-1">
               {erro}

@@ -18,7 +18,7 @@ export async function GET(
   const alvo = caminho.join("/");
 
   // Autorização assinada tem dado de criança: só quem decide cadastro abre.
-  const autorizacao = /^autorizacoes\/[0-9a-f-]{36}$/.test(alvo);
+  const autorizacao = /^(autorizacoes|imagem)\/[0-9a-f-]{36}$/.test(alvo);
   const permitido = autorizacao
     ? pessoa.isAdmin || pessoa.coordenaAlgumaArea
     : /^institucional\/[a-z0-9-]+$/.test(alvo);
