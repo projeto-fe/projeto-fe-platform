@@ -79,6 +79,8 @@ na tela pública.
   A autorização é um tipo a mais em `documentos_crianca`. A família ainda não a vê no portal.
 - **Boletim**: `notas_escolares` (criança, ano, bimestre, matéria, nota em décimos inteiros) e a foto
   do boletim.
+  Feito: `boletins` (um por criança, ano e bimestre, com a foto) e `notas_escolares`, dentro do
+  cadastro da criança. Só a coordenação e a administração veem.
 - **Moeda Fé**: extrato por família, evento imutável como o ADR 0003. Entra por ponto do IDE JOGAI ou
   por ajuda da família; sai por compra no mercadinho. Gastar moeda não tira ponto do ranking.
   Mercadinho: `itens` com preço e estoque, e registro de compra.

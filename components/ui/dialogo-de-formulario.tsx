@@ -66,7 +66,15 @@ function Formulario({
   const { estado, enviar, enviando } = useAcaoEmDialogo(acao, {}, aoConcluir);
 
   return (
-    <form onSubmit={enviar} className="flex min-h-0 flex-1 flex-col">
+    <form
+      // o evento do React atravessa o portal: sem isto, o formulário em volta
+      // (o cadastro da criança) seria enviado junto
+      onSubmit={(evento) => {
+        evento.stopPropagation();
+        enviar(evento);
+      }}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <DialogoCabecalho>
         <DialogoTitulo>{titulo}</DialogoTitulo>
       </DialogoCabecalho>
