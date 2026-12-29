@@ -359,3 +359,30 @@ export async function revogarAdmin(dados: FormData) {
 
   revalidatePath("/pessoas");
 }
+
+export async function salvarVinculo(
+  _anterior: EstadoDoConvite,
+  dados: FormData,
+): Promise<EstadoDoConvite> {
+  const pessoa = await exigirPessoaLogada();
+  if (!pessoa.isAdmin) return { erro: "Apenas administradores mudam o vínculo." };
+
+  const analise = z
+    .object({ perfil_id: z.string().uuid(), vinculo: z.enum(["voluntario", "remunerado"]) })
+    .safeParse(Object.fromEntries(dados.entries()));
+  if (!analise.success) return { erro: "Escolha o vínculo." };
+
+  const supabase = await criarClienteDoServidor();
+  const { error } = await supabase.from("vinculos_da_equipe").upsert(analise.data);
+  if (error) return { erro: "Não foi possível salvar." };
+
+  await registrarAuditoria({
+    atorId: pessoa.id,
+    acao: "alterou vínculo",
+    entidade: "vinculos_da_equipe",
+    entidadeId: analise.data.perfil_id,
+    detalhe: { vinculo: analise.data.vinculo },
+  });
+  revalidatePath(`/pessoas/${analise.data.perfil_id}`);
+  return { sucesso: "Vínculo salvo." };
+}

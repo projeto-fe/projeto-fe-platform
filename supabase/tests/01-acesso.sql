@@ -1254,4 +1254,38 @@ select portal_ler_aviso(aviso_id) from portal_avisos();
 select espera((select bool_and(lido) from portal_avisos()), 'portal marca como lido, sem duplicar');
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Vínculo e folha
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into vinculos_da_equipe values ('22222222-2222-2222-2222-222222222222', 'voluntario');
+insert into fin_colaboradores (nome, salario, dia_pagamento) values ('Pessoa Fictícia', 150000, 5);
+insert into fin_colaboradores (perfil_id, nome, salario, dia_pagamento)
+  values ('22222222-2222-2222-2222-222222222222', 'Voluntária Fictícia', 100000, 5);
+select espera(fin_gerar_folha('2026-03-20') = 1, 'voluntário não entra na folha');
+select espera(fin_gerar_folha('2026-03-01') = 0, 'o mês não é lançado duas vezes');
+select espera(
+  (select count(*) from fin_folha f join fin_lancamentos l on l.id = f.lancamento_id
+    where l.valor = 150000 and l.data = '2026-03-05' and l.pago_em is null) = 1,
+  'a folha vira despesa a pagar');
+update fin_lancamentos set excluido_em = now() where id in (select lancamento_id from fin_folha);
+select espera(fin_gerar_folha('2026-03-01') = 1, 'lançamento excluído volta a ser gerado');
+
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select espera((select count(*) from fin_colaboradores) = 0, 'coordenação não vê salário');
+do $$
+begin
+  perform fin_gerar_folha('2026-04-01');
+  raise exception 'FALHOU: gerou folha sem acesso';
+exception when insufficient_privilege then null;
+end $$;
+do $$
+begin
+  insert into vinculos_da_equipe values ('33333333-3333-3333-3333-333333333333', 'remunerado');
+  raise exception 'FALHOU: vínculo sem ser administrador';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 \echo 'Todos os testes passaram.'
