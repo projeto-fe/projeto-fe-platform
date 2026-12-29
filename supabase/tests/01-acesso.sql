@@ -1115,4 +1115,41 @@ select espera(
 
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Boletim: só a coordenação lê e escreve
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select salvar_boletim(id, 2026, 1, '[{"materia":"Matemática","nota":75}]', 'boletim/antigo')
+  from criancas order by id limit 1;
+select salvar_boletim(id, 2026, 1, '[{"materia":"Português","nota":80}]')
+  from criancas order by id limit 1;
+select espera((select count(*) from boletins) = 1, 'o mesmo bimestre não duplica');
+select espera(
+  (select string_agg(materia, ',') from notas_escolares) = 'Português',
+  'salvar de novo substitui as notas');
+select espera((select arquivo from boletins) = 'boletim/antigo', 'sem foto nova, fica a anterior');
+
+do $$
+begin
+  perform salvar_boletim(id, 2026, 2, '[{"materia":"Arte","nota":101}]') from criancas order by id limit 1;
+  raise exception 'FALHOU: nota acima de dez';
+exception when check_violation then null;
+end $$;
+select espera((select count(*) from boletins) = 1, 'nota inválida não deixa boletim pela metade');
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from boletins) = 0, 'voluntário não lê boletim');
+select espera((select count(*) from notas_escolares) = 0, 'voluntário não lê nota');
+do $$
+begin
+  perform salvar_boletim(id, 2026, 3, '[]') from criancas order by id limit 1;
+  raise exception 'FALHOU: voluntário lançou boletim';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera((select count(*) from boletins) = 0, 'conta do portal não lê boletim');
+reset role;
+
 \echo 'Todos os testes passaram.'

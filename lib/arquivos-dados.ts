@@ -46,3 +46,8 @@ export async function baixarArquivo(caminho: string) {
   if (error || !data) return null;
   return data;
 }
+
+export async function apagarArquivo(caminho: string) {
+  const admin = criarClienteAdministrativo();
+  await admin.storage.from(BUCKET).remove([caminho]);
+}

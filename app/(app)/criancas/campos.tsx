@@ -20,6 +20,7 @@ import { UploadDeFoto } from "@/components/ui/upload-de-foto";
 import { caminhoFotoDaCrianca, urlDaFoto } from "@/lib/fotos";
 
 import { enviarFotoDaCrianca, removerFotoDaCrianca } from "./actions";
+import { Boletins } from "./boletins";
 import { UsoDeImagem } from "./uso-de-imagem";
 
 import type { Atividade, ValoresDaCrianca } from "./valores";
@@ -414,6 +415,9 @@ export function CamposDaCrianca({
       )}
 
       <UsoDeImagem imagem={valores.imagem} podeRegistrar={podeVerSensiveis} hoje={hoje} />
+
+      {/* só depois de a criança existir, e só para quem pode ver nota */}
+      {valores.id && podeVerSensiveis ? <Boletins criancaId={valores.id} /> : null}
 
       <SecaoDoFormulario
         id="observacoes"
