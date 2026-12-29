@@ -134,9 +134,9 @@ export type EstadoDeFormulario = { erro?: string; sucesso?: string };
  * termina em erro: num cadastro de vinte campos isso apaga tudo que a pessoa
  * digitou e a obriga a recomeçar por causa de um nome curto demais.
  */
-export function useAcaoEmDialogo(
-  acao: (anterior: EstadoDeFormulario, dados: FormData) => Promise<EstadoDeFormulario>,
-  inicial: EstadoDeFormulario,
+export function useAcaoEmDialogo<E extends EstadoDeFormulario = EstadoDeFormulario>(
+  acao: (anterior: E, dados: FormData) => Promise<E>,
+  inicial: NoInfer<E>,
   aoConcluir: () => void,
 ) {
   const [estado, setEstado] = React.useState(inicial);
@@ -158,7 +158,10 @@ export function useAcaoEmDialogo(
     });
   }
 
-  return { estado, enviar, enviando };
+  /** Para estado que não pode sobreviver ao fechamento do diálogo. */
+  const limpar = () => setEstado(inicial);
+
+  return { estado, enviar, enviando, limpar };
 }
 
 /**

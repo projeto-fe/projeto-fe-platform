@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Loader2, Star } from "lucide-react";
+import { AlertCircle, Star } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -21,16 +21,21 @@ import {
   useAcaoEmDialogo,
 } from "@/components/ui/dialogo";
 import { EstadoVazio } from "@/components/ui/estado-vazio";
+import { entenderLancamento, type SugestaoDeLancamento } from "@/lib/ditado";
 import { cn } from "@/lib/utils";
 
 import { lancarPonto, type EstadoDoLancamento } from "./actions";
-import { identificarLancamento, type SugestaoDeLancamento } from "./ditado-ia";
+import { EscolherCriancas } from "./escolher-criancas";
 
 const inicial: EstadoDoLancamento = {};
 
-type Fase = "ditando" | "processando" | "revisando";
+type Fase = "ditando" | "revisando";
 
 export type Motivo = { id: string; rotulo: string; valor: number };
+
+type Bloco = { chave: number; criancaIds: string[]; motivoId: string };
+
+const blocoVazio = (): Bloco => ({ chave: 0, criancaIds: [], motivoId: "" });
 
 type Props = {
   criancas: { id: string; nome_completo: string }[];
@@ -46,7 +51,8 @@ type Props = {
 export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
   const [aberto, setAberto] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
-  const [motivoEscolhido, setMotivoEscolhido] = React.useState("");
+  const [blocos, setBlocos] = React.useState<Bloco[]>([blocoVazio()]);
+  const [faltando, setFaltando] = React.useState(false);
   const [textoDitado, setTextoDitado] = React.useState("");
   const [fase, setFase] = React.useState<Fase>("ditando");
   const [sugestao, setSugestao] = React.useState<SugestaoDeLancamento | null>(null);
@@ -54,50 +60,77 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
   const concluir = React.useCallback(() => {
     setAberto(false);
     formRef.current?.reset();
-    setMotivoEscolhido("");
+    setBlocos([blocoVazio()]);
+    setFaltando(false);
     setTextoDitado("");
     setFase("ditando");
     setSugestao(null);
   }, []);
 
-  async function aoPararDeOuvir(textoFinal: string) {
+  function aoPararDeOuvir(textoFinal: string) {
     setTextoDitado(textoFinal);
 
     if (!textoFinal.trim()) {
       setSugestao(null);
-      setMotivoEscolhido("");
+      setBlocos([blocoVazio()]);
       setFase("revisando");
       return;
     }
 
-    setFase("processando");
-    const resultado = await identificarLancamento(textoFinal, { criancas, atividades, motivos });
+    const resultado = entenderLancamento(textoFinal, { criancas, atividades, motivos });
     setSugestao(resultado);
-    setMotivoEscolhido(resultado.motivoId ?? "");
+    setBlocos(
+      resultado.blocos.length > 0
+        ? resultado.blocos.map((b, chave) => ({ ...b, chave, motivoId: b.motivoId ?? "" }))
+        : [blocoVazio()],
+    );
     setFase("revisando");
   }
 
   function inserirManualmente() {
     setSugestao(null);
-    setMotivoEscolhido("");
+    setBlocos([blocoVazio()]);
     setFase("revisando");
   }
 
   function ditarDeNovo() {
     setFase("ditando");
     setSugestao(null);
-    setMotivoEscolhido("");
   }
 
-  const { estado, enviar, enviando } = useAcaoEmDialogo(lancarPonto, inicial, concluir);
-  const dictou = textoDitado.trim().length > 0;
+  function mudarBloco(chave: number, mudanca: Partial<Bloco>) {
+    setFaltando(false);
+    setBlocos((atuais) => atuais.map((b) => (b.chave === chave ? { ...b, ...mudanca } : b)));
+  }
+
+  const { estado, enviar, enviando, limpar } = useAcaoEmDialogo(lancarPonto, inicial, concluir);
+  const itens = blocos.flatMap((b) =>
+    b.motivoId ? b.criancaIds.map((criancaId) => `${criancaId}:${b.motivoId}`) : [],
+  );
+  const completo = blocos.every((b) => b.criancaIds.length > 0 && b.motivoId);
+
+  function aoEnviar(evento: React.FormEvent<HTMLFormElement>) {
+    // Um bloco pela metade sumiria sem ninguém perceber.
+    if (!completo) {
+      evento.preventDefault();
+      setFaltando(true);
+      return;
+    }
+    enviar(evento);
+  }
 
   const semCrianca = criancas.length === 0;
   const semMotivo = motivos.length === 0;
   const podeLancar = !semCrianca && !semMotivo;
 
   return (
-    <Dialogo open={aberto} onOpenChange={setAberto}>
+    <Dialogo
+      open={aberto}
+      onOpenChange={(valor) => {
+        setAberto(valor);
+        if (!valor) limpar();
+      }}
+    >
       <DialogoGatilho asChild>
         <Button variant="brand">
           <Star aria-hidden />
@@ -107,7 +140,7 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
 
       <DialogoConteudo largura="lg">
         {podeLancar ? (
-          <form ref={formRef} onSubmit={enviar} className="flex min-h-0 flex-1 flex-col">
+          <form ref={formRef} onSubmit={aoEnviar} className="flex min-h-0 flex-1 flex-col">
             <DialogoCabecalho>
               <DialogoTitulo>Lançar ponto</DialogoTitulo>
               <DialogoDescricao>
@@ -126,15 +159,6 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
                 </div>
               ) : null}
 
-              {fase === "processando" ? (
-                <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-surface-sunken p-8">
-                  <Loader2 aria-hidden className="size-6 animate-spin text-brand-ink" />
-                  <span className="text-sm font-semibold text-ink">
-                    Identificando criança, atividade e motivo...
-                  </span>
-                </div>
-              ) : null}
-
               {fase === "revisando" ? (
                 <>
                   {textoDitado ? (
@@ -147,35 +171,117 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
                     />
                   ) : null}
 
-                  {sugestao?.erro ? (
-                    <AvisoDoFormulario tom="atencao">{sugestao.erro}</AvisoDoFormulario>
+                  {sugestao && sugestao.naoIdentificados.length > 0 ? (
+                    <AvisoDoFormulario tom="atencao">
+                      Não sei quem é: {sugestao.naoIdentificados.join(", ")}. Procure pelo nome e
+                      marque.
+                    </AvisoDoFormulario>
                   ) : null}
 
-                  <GradeDeCampos>
-                    <CampoSelecao
-                      id="crianca_id"
-                      name="crianca_id"
-                      rotulo="Criança"
-                      colunas={atividades.length > 0 ? 7 : 12}
-                      obrigatorio
-                      placeholder="Escolher criança"
-                      defaultValue={sugestao?.criancaId ?? ""}
-                      ajuda={
-                        sugestao?.criancaId
-                          ? "Identificado pelo que você disse."
-                          : dictou
-                            ? "Não identificado no texto. Escolha manualmente."
-                            : undefined
-                      }
-                      opcoes={criancas.map((c) => ({ value: c.id, label: c.nome_completo }))}
-                    />
+                  {sugestao && sugestao.deFora.length > 0 ? (
+                    <AvisoDoFormulario tom="info">
+                      Sem ponto, por só ter sofrido a ação ou recebido a ajuda:{" "}
+                      {criancas
+                        .filter((c) => sugestao.deFora.includes(c.id))
+                        .map((c) => c.nome_completo)
+                        .join(", ")}
+                      .
+                    </AvisoDoFormulario>
+                  ) : null}
 
-                    {atividades.length > 0 ? (
+                  {blocos.map((bloco) => (
+                    <div
+                      key={bloco.chave}
+                      className={cn(
+                        "flex flex-col gap-4",
+                        blocos.length > 1 && "rounded-md border border-line p-3.5",
+                      )}
+                    >
+                      <EscolherCriancas
+                        id={`criancas-${bloco.chave}`}
+                        criancas={criancas}
+                        escolhidas={bloco.criancaIds}
+                        aoMudar={(criancaIds) => mudarBloco(bloco.chave, { criancaIds })}
+                      />
+
+                      <fieldset className="flex flex-col gap-2">
+                        <legend className="mb-2 text-sm font-semibold text-ink">Motivo</legend>
+
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {motivos.map((motivo) => {
+                            const escolhido = motivo.id === bloco.motivoId;
+                            const positivo = motivo.valor > 0;
+
+                            return (
+                              <label
+                                key={motivo.id}
+                                className={cn(
+                                  "flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 transition-colors duration-150 has-focus-visible:ring-3 has-focus-visible:ring-brand-soft",
+                                  escolhido
+                                    ? "border-brand bg-brand-soft"
+                                    : "border-line bg-surface-raised hover:bg-surface-sunken",
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`motivo-${bloco.chave}`}
+                                  checked={escolhido}
+                                  onChange={() => mudarBloco(bloco.chave, { motivoId: motivo.id })}
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={cn(
+                                    "min-w-11 rounded-md px-2 py-1 text-center text-md font-semibold",
+                                    positivo
+                                      ? "bg-positive-soft text-positive-strong"
+                                      : "bg-negative-soft text-negative-strong",
+                                  )}
+                                >
+                                  {positivo ? "+" : ""}
+                                  {motivo.valor}
+                                </span>
+                                <span className="text-sm font-semibold">{motivo.rotulo}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+
+                      {blocos.length > 1 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="self-start"
+                          onClick={() => setBlocos(blocos.filter((b) => b.chave !== bloco.chave))}
+                        >
+                          Remover este motivo
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={() =>
+                      setBlocos([
+                        ...blocos,
+                        { ...blocoVazio(), chave: Math.max(...blocos.map((b) => b.chave)) + 1 },
+                      ])
+                    }
+                  >
+                    Adicionar outro motivo
+                  </Button>
+
+                  {atividades.length > 0 ? (
+                    <GradeDeCampos>
                       <CampoSelecao
                         id="atividade_id"
                         name="atividade_id"
                         rotulo="Durante qual atividade"
-                        colunas={5}
                         defaultValue={sugestao?.atividadeId ?? ""}
                         ajuda={
                           sugestao?.atividadeId ? "Identificado pelo que você disse." : undefined
@@ -185,59 +291,12 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
                           ...atividades.map((a) => ({ value: a.id, label: a.nome })),
                         ]}
                       />
-                    ) : null}
-                  </GradeDeCampos>
+                    </GradeDeCampos>
+                  ) : null}
 
-                  <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-2 text-sm font-semibold text-ink">
-                      Motivo
-                      {!sugestao?.motivoId && dictou ? (
-                        <span className="ml-2 font-normal text-ink-muted">
-                          Não identificado, escolha um
-                        </span>
-                      ) : null}
-                    </legend>
-
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {motivos.map((motivo) => {
-                        const escolhido = motivo.id === motivoEscolhido;
-                        const positivo = motivo.valor > 0;
-
-                        return (
-                          <label
-                            key={motivo.id}
-                            className={cn(
-                              "flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 transition-colors duration-150 has-focus-visible:ring-3 has-focus-visible:ring-brand-soft",
-                              escolhido
-                                ? "border-brand bg-brand-soft"
-                                : "border-line bg-surface-raised hover:bg-surface-sunken",
-                            )}
-                          >
-                            <input
-                              type="radio"
-                              name="motivo_id"
-                              value={motivo.id}
-                              checked={escolhido}
-                              onChange={() => setMotivoEscolhido(motivo.id)}
-                              className="sr-only"
-                            />
-                            <span
-                              className={cn(
-                                "min-w-11 rounded-md px-2 py-1 text-center text-md font-semibold",
-                                positivo
-                                  ? "bg-positive-soft text-positive-strong"
-                                  : "bg-negative-soft text-negative-strong",
-                              )}
-                            >
-                              {positivo ? "+" : ""}
-                              {motivo.valor}
-                            </span>
-                            <span className="text-sm font-semibold">{motivo.rotulo}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
+                  {itens.map((item) => (
+                    <input key={item} type="hidden" name="item" value={item} />
+                  ))}
 
                   <Button type="button" variant="ghost" size="sm" className="self-start" onClick={ditarDeNovo}>
                     Ditar de novo
@@ -246,11 +305,35 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
               ) : null}
             </DialogoCorpo>
 
+            {faltando ? (
+              <DialogoAviso>
+                <AvisoDoFormulario tom="erro" icone={<AlertCircle />}>
+                  Escolha ao menos uma criança e o motivo.
+                </AvisoDoFormulario>
+              </DialogoAviso>
+            ) : null}
+
             {estado.erro ? (
               <DialogoAviso>
                 <AvisoDoFormulario tom="erro" icone={<AlertCircle />}>
                   {estado.erro}
                 </AvisoDoFormulario>
+              </DialogoAviso>
+            ) : null}
+
+            {estado.duplicado ? (
+              <DialogoAviso>
+                <AvisoDoFormulario tom="atencao" icone={<AlertCircle />}>
+                  {estado.duplicado.avisos.map((aviso) => (
+                    <span key={aviso} className="block">
+                      {aviso}
+                    </span>
+                  ))}
+                  <span className="block">Se aconteceu de novo, lance mesmo assim.</span>
+                </AvisoDoFormulario>
+                {estado.duplicado.ids.map((id) => (
+                  <input key={id} type="hidden" name="duplicado_visto" value={id} />
+                ))}
               </DialogoAviso>
             ) : null}
 
@@ -261,7 +344,11 @@ export function BotaoDeLancarPonto({ criancas, motivos, atividades }: Props) {
                 </Button>
               </DialogoFechar>
               <Button type="submit" variant="brand" loading={enviando}>
-                Lançar ponto
+                {estado.duplicado
+                  ? "Lançar mesmo assim"
+                  : itens.length > 1
+                    ? `Lançar ${itens.length} pontos`
+                    : "Lançar ponto"}
               </Button>
             </DialogoRodape>
           </form>

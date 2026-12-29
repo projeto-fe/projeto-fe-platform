@@ -5,7 +5,7 @@
 - ADRs relacionados: [0003](../adr/0003-pontuacao-como-evento.md),
   [0006](../adr/0006-ranking-publico-com-nome-abreviado.md),
   [0014](../adr/0014-captura-de-voz-web-speech-api.md),
-  [0015](../adr/0015-ditado-identifica-crianca-atividade-motivo.md),
+  [0018](../adr/0018-ditado-por-regras-sem-llm.md),
   [0016](../adr/0016-admin-exclui-lancamento-de-pontuacao.md)
 
 ## Problema
@@ -29,12 +29,10 @@ Voluntário seleciona a criança, escolhe o motivo no catálogo e confirma. O va
 não é editável.
 
 Alternativa por ditado: o voluntário fala o que aconteceu, com quem e, quando fizer sentido, em
-qual atividade. O texto é transcrito no navegador (ADR 0014) e enviado a um LLM junto com as
-crianças, atividades e motivos ativos (ADR 0015), que devolve no máximo um palpite por campo,
-sempre um dos ids fornecidos ou `null`. Campo sem palpite fica em branco, pronto para escolha
-manual. O texto ditado continua visível para conferência, e o lançamento só ocorre após
-confirmação explícita nos três campos, iguais estejam eles preenchidos pelo modelo ou à mão. O
-valor continua vindo do catálogo.
+qual atividade, podendo citar várias crianças e mais de um motivo. O texto é transcrito no
+navegador (ADR 0014) e interpretado por regras no próprio aparelho (ADR 0018). Nome ou motivo em
+dúvida fica em branco, pronto para escolha manual. O lançamento só ocorre após confirmação
+explícita, e o valor continua vindo do catálogo.
 
 ### Estornar
 
@@ -85,10 +83,7 @@ Ranking derivado por view. Nenhuma coluna de saldo é mantida.
   ninguém. Exclusão só por administrador (ADR 0016); qualquer outra pessoa corrige por estorno.
 - `motivos_pontuacao`: escrita apenas por administrador.
 - A view pública expõe exclusivamente nome de jogador, posição e pontuação.
-- O ditado pode conter o nome da criança e vai para um LLM externo (ADR 0015). Nenhum outro dado
-  sensível (endereço, contato do responsável, dado de tabela separada por ADR 0005) é enviado.
-- O LLM só devolve ids que já estavam nas listas enviadas; qualquer id fora disso é descartado no
-  código antes de chegar à tela.
+- O ditado é interpretado no próprio aparelho, por regras, sem LLM (ADR 0018).
 
 ## Critérios de aceite
 
@@ -101,7 +96,7 @@ Ranking derivado por view. Nenhuma coluna de saldo é mantida.
 - [x] O ditado sem palpite confiável deixa o campo em branco, sem travar o lançamento manual.
 - [x] Recusar ou corrigir a sugestão do ditado não deixa nenhum registro de pontuação até o toque
       em "Lançar ponto".
-- [x] Sem `GEMINI_API_KEY`, o ditado continua transcrevendo e todos os campos ficam em branco.
+- [x] Frase que as regras não entendem deixa os campos em branco para escolha manual.
 - [ ] A página pública não expõe sobrenome completo em nenhum lugar, incluindo o HTML enviado ao navegador.
 - [ ] A página pública responde sem sessão e sem nenhuma credencial de banco no cliente.
 - [ ] Lançar ponto pelo celular leva no máximo três toques a partir da tela inicial.
