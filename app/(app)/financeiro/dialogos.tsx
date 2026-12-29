@@ -1,101 +1,18 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
-import { AvisoDoFormulario, Campo, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
+import { Campo, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
 import { CampoData } from "@/components/ui/campo-data";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialogo,
-  DialogoAviso,
-  DialogoCabecalho,
-  DialogoConteudo,
-  DialogoCorpo,
-  DialogoFechar,
-  DialogoGatilho,
-  DialogoRodape,
-  DialogoTitulo,
-  useAcaoEmDialogo,
-} from "@/components/ui/dialogo";
+import { DialogoDeFormulario } from "@/components/ui/dialogo-de-formulario";
 
-import { pagarFatura, quitar, salvarCadastro, salvarLancamento, transferir, type Cadastro, type Estado } from "./actions";
+import { pagarFatura, quitar, salvarCadastro, salvarLancamento, transferir, type Cadastro } from "./actions";
 
 export type Opcao = { value: string; label: string };
 
 /** A escolha vazia precisa ser uma opção, senão não há como voltar a ela. */
 const comVazio = (label: string, opcoes: Opcao[]): Opcao[] => [{ value: "", label }, ...opcoes];
-
-function DialogoDeFormulario({
-  gatilho,
-  titulo,
-  acao,
-  rotulo = "Salvar",
-  children,
-}: {
-  gatilho: React.ReactNode;
-  titulo: string;
-  acao: (anterior: Estado, dados: FormData) => Promise<Estado>;
-  rotulo?: string;
-  children: React.ReactNode;
-}) {
-  const [aberto, setAberto] = React.useState(false);
-
-  return (
-    <Dialogo open={aberto} onOpenChange={setAberto}>
-      <DialogoGatilho asChild>{gatilho}</DialogoGatilho>
-      <DialogoConteudo largura="lg">
-        <Formulario titulo={titulo} acao={acao} rotulo={rotulo} aoConcluir={() => setAberto(false)}>
-          {children}
-        </Formulario>
-      </DialogoConteudo>
-    </Dialogo>
-  );
-}
-
-// separado para o erro sumir junto quando o diálogo fecha
-function Formulario({
-  titulo,
-  acao,
-  rotulo,
-  aoConcluir,
-  children,
-}: {
-  titulo: string;
-  acao: (anterior: Estado, dados: FormData) => Promise<Estado>;
-  rotulo: string;
-  aoConcluir: () => void;
-  children: React.ReactNode;
-}) {
-  const { estado, enviar, enviando } = useAcaoEmDialogo(acao, {}, aoConcluir);
-
-  return (
-    <form onSubmit={enviar} className="flex min-h-0 flex-1 flex-col">
-      <DialogoCabecalho>
-        <DialogoTitulo>{titulo}</DialogoTitulo>
-      </DialogoCabecalho>
-      <DialogoCorpo>{children}</DialogoCorpo>
-      {estado.erro ? (
-        <DialogoAviso>
-          <AvisoDoFormulario tom="erro" icone={<AlertCircle />}>
-            {estado.erro}
-          </AvisoDoFormulario>
-        </DialogoAviso>
-      ) : null}
-      <DialogoRodape>
-        <DialogoFechar asChild>
-          <Button type="button" variant="outline">
-            Cancelar
-          </Button>
-        </DialogoFechar>
-        <Button type="submit" loading={enviando}>
-          {rotulo}
-        </Button>
-      </DialogoRodape>
-    </form>
-  );
-}
 
 export type ValoresDoLancamento = {
   id: string;

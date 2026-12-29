@@ -1053,4 +1053,66 @@ select espera(
   'conta do portal não alcança o financeiro');
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Acampamentos: coordenação inscreve e autoriza, equipe vê e confere
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into acampamentos (id, nome, inicio, fim, vagas) values
+  ('ac000000-0000-0000-0000-000000000001', 'Acampamento de teste', '2027-01-10', '2027-01-12', 1);
+insert into acampamento_participantes (acampamento_id, crianca_id)
+select 'ac000000-0000-0000-0000-000000000001', id from criancas order by id limit 1;
+insert into acampamento_itens (id, acampamento_id, rotulo) values
+  ('ac000000-0000-0000-0000-000000000002', 'ac000000-0000-0000-0000-000000000001', 'Ficha médica');
+insert into documentos_crianca (crianca_id, tipo, situacao, responsavel_nome, data, acampamento_id)
+select crianca_id, 'saida_acampamento', 'enviada', null, '2026-12-01', acampamento_id
+  from acampamento_participantes;
+
+do $$
+begin
+  insert into acampamento_participantes (acampamento_id, crianca_id)
+  select 'ac000000-0000-0000-0000-000000000001', id from criancas order by id offset 1 limit 1;
+  raise exception 'FALHOU: passou do número de vagas';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+
+-- várias de uma vez também não furam o limite
+insert into acampamentos (id, nome, inicio, fim, vagas) values
+  ('ac000000-0000-0000-0000-000000000003', 'Segundo de teste', '2027-03-01', '2027-03-02', 1);
+do $$
+begin
+  insert into acampamento_participantes (acampamento_id, crianca_id)
+  select 'ac000000-0000-0000-0000-000000000003', id from criancas order by id limit 2;
+  raise exception 'FALHOU: lote passou do número de vagas';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera(
+  (select situacao from situacoes_de_acampamento('ac000000-0000-0000-0000-000000000001')) = 'enviada',
+  'voluntário vê a situação da autorização');
+select espera(
+  (select count(*) from documentos_crianca) = 0,
+  'voluntário não lê o documento');
+insert into acampamento_marcas (item_id, crianca_id)
+select 'ac000000-0000-0000-0000-000000000002', crianca_id from acampamento_participantes;
+select espera((select count(*) from acampamento_marcas) = 1, 'voluntário confere item');
+
+do $$
+begin
+  insert into acampamentos (nome, inicio, fim) values ('Outro', '2027-02-01', '2027-02-02');
+  raise exception 'FALHOU: voluntário criou acampamento';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera((select count(*) from acampamentos) = 0, 'conta do portal não lê acampamento');
+select espera(
+  (select count(*) from situacoes_de_acampamento('ac000000-0000-0000-0000-000000000001')) = 0,
+  'conta do portal não vê situação');
+
+reset role;
+
 \echo 'Todos os testes passaram.'

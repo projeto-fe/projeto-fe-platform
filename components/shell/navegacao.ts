@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   CalendarDays,
   UserCheck,
+  Tent,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -34,6 +35,7 @@ export const NAVEGACAO: ItemDeNavegacao[] = [
   { href: "/criancas", rotulo: "Crianças", rotuloCurto: "Crianças", icone: Users, grupo: "operacao", noCelular: true },
   { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Star, grupo: "operacao", noCelular: true },
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
+  { href: "/acampamentos", rotulo: "Acampamentos", rotuloCurto: "Acampar", icone: Tent, grupo: "operacao" },
   { href: "/financeiro", rotulo: "Financeiro", rotuloCurto: "Financeiro", icone: Wallet, grupo: "administracao", somenteFinanceiro: true },
   { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao", noCelular: true },
   { href: "/acessos", rotulo: "Famílias e cadastros", rotuloCurto: "Famílias", icone: UserCheck, grupo: "administracao", somenteGestao: true },

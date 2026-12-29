@@ -17,6 +17,7 @@ export async function carregarImagem(
       .from("documentos_crianca")
       .select("id, situacao, responsavel_nome, data, valida_ate, arquivo, observacao")
       .eq("crianca_id", criancaId)
+      .eq("tipo", "uso_de_imagem")
       .order("registrado_em", { ascending: false }),
   ]);
 
