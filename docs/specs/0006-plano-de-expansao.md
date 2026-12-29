@@ -1,8 +1,8 @@
 # Spec 0006: Plano de expansão do portal
 
 - Status: fase 0, acessos da fase 1 e uso de imagem (fase 2, enviado pela equipe) implementados;
-  acampamentos (fase 3) com inscrição, autorização e conferência por criança; cadastro de famílias
-  (dados da casa) e envio pela família pendentes
+  acampamentos (fase 3) com inscrição, autorização e conferência por criança; famílias, moedas e
+  mercadinho (fase 6) implementados; envio de documento pela família pendente
 - Data: 2026-12-29
 
 ## O que foi pedido
@@ -84,6 +84,9 @@ na tela pública.
 - **Moeda Fé**: extrato por família, evento imutável como o ADR 0003. Entra por ponto do IDE JOGAI ou
   por ajuda da família; sai por compra no mercadinho. Gastar moeda não tira ponto do ranking.
   Mercadinho: `itens` com preço e estoque, e registro de compra.
+  Feito: 1 ponto = 1 moeda, saldo por família calculado dos pontos menos as compras (pode ficar
+  negativo), `familias`, `familia_membros`, `familia_criancas`, `produtos`, `compras` e
+  `compra_itens`. Ajuda da família como fonte de moeda ainda não existe.
 - **Avisos**: `avisos` com público escolhido e leitura por pessoa. Primeiro a caixa de avisos no
   portal; depois notificação push no celular (no iPhone, só com o portal instalado na tela inicial).
 
