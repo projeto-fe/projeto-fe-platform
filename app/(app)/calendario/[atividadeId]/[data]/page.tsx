@@ -8,6 +8,7 @@ import { Users } from "lucide-react";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
+import { ChamadaPorVoz } from "./chamada-por-voz";
 import { LinhaDePresenca } from "./linha-de-presenca";
 
 type Status = "presente" | "falta" | "falta_justificada";
@@ -99,6 +100,11 @@ export default async function ChamadaDaAtividade({
       <CabecalhoDaPagina
         titulo={`Chamada · ${atividade.data.nome}`}
         voltar={{ href: "/calendario", rotulo: "Calendário" }}
+        acao={
+          criancas.length > 0 ? (
+            <ChamadaPorVoz atividadeId={atividadeId} data={data} criancas={criancas} />
+          ) : undefined
+        }
         descricao={`${area?.data?.nome ? `${area.data.nome} · ` : ""}${dataFormatada(data)}`}
       />
       <CorpoDaPagina>
@@ -110,7 +116,7 @@ export default async function ChamadaDaAtividade({
             <ul className="flex flex-col gap-2 p-4 pt-0">
               {criancas.map((c) => (
                 <LinhaDePresenca
-                  key={c.id}
+                  key={`${c.id}-${statusPorCrianca.get(c.id)}`}
                   nome={c.nome}
                   atividadeId={atividadeId}
                   data={data}

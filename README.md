@@ -39,8 +39,9 @@ Next.js (App Router), Supabase (Postgres, Auth, Storage) e Vercel. Detalhes e mo
 | [0012](docs/adr/0012-desativar-em-vez-de-apagar.md) | Desativar em vez de apagar |
 | [0013](docs/adr/0013-casca-publica-compartilhada.md) | Rotas públicas compartilham uma casca própria |
 | [0014](docs/adr/0014-captura-de-voz-web-speech-api.md) | Captura de voz pela Web Speech API do navegador |
-| [0015](docs/adr/0015-ditado-identifica-crianca-atividade-motivo.md) | Ditado identifica criança, atividade e motivo via LLM |
+| [0015](docs/adr/0015-ditado-identifica-crianca-atividade-motivo.md) | Ditado identifica criança, atividade e motivo via LLM (substituído pelo 0018) |
 | [0016](docs/adr/0016-admin-exclui-lancamento-de-pontuacao.md) | Administrador pode excluir um lançamento de pontuação |
+| [0018](docs/adr/0018-ditado-por-regras-sem-llm.md) | Ditado entendido por regras, sem LLM |
 
 ## Especificações
 
@@ -81,7 +82,6 @@ Variáveis necessárias em produção (ver `.env.example`):
 | `RESEND_API_KEY` | envio dos convites |
 | `EMAIL_REMETENTE` | remetente, de um domínio verificado no Resend |
 | `NEXT_PUBLIC_URL_DO_PORTAL` | monta o link do convite; em produção, `https://app.projetofe.org` |
-| `GEMINI_API_KEY` | identifica criança, atividade e motivo a partir do ditado (ADR 0015) |
 
 Sem `RESEND_API_KEY` o sistema continua de pé: o convite é criado e a tela avisa que o e-mail
 não saiu. Sem `SUPABASE_SERVICE_ROLE_KEY` o build falha de propósito, porque a página pública
