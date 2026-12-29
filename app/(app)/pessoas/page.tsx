@@ -66,7 +66,7 @@ export default async function Pessoas() {
 
   const supabase = await criarClienteDoServidor();
 
-  const [perfis, vinculos, areas, convites, auditoria] = await Promise.all([
+  const [perfis, vinculos, areas, convites, auditoria, doFinanceiro] = await Promise.all([
     supabase.from("perfis").select("id, nome, email, is_admin, ativo").order("nome"),
     supabase.from("area_membros").select("usuario_id, area_id, papel"),
     supabase.from("areas").select("id, nome").eq("ativo", true).eq("tipo", "area").order("nome"),
@@ -80,7 +80,11 @@ export default async function Pessoas() {
       .select("id, ator_id, acao, entidade, entidade_id, detalhe, sensivel, criado_em")
       .order("criado_em", { ascending: false })
       .limit(30),
+    // À parte de propósito: antes de o financeiro existir no banco, a lista
+    // da equipe continua abrindo.
+    supabase.from("perfis").select("id").eq("financeiro", true),
   ]);
+  const noFinanceiro = new Set((doFinanceiro.data ?? []).map((p) => p.id));
 
   const listaDeAreas = areas.data ?? [];
   const nomeDaArea = new Map(listaDeAreas.map((a) => [a.id, a.nome]));
@@ -167,6 +171,7 @@ export default async function Pessoas() {
             isAdmin: p.is_admin,
             ativo: p.ativo,
             vinculos: p.vinculos,
+            financeiro: noFinanceiro.has(p.id),
           }}
           areas={listaDeAreas}
           souEu={p.id === eu.id}
