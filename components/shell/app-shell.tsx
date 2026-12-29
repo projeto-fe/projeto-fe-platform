@@ -1,11 +1,21 @@
 "use client";
 
+import { Ellipsis, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import * as React from "react";
 
 import { Logo } from "@/components/marca/logo";
 import { MenuDaConta } from "@/components/shell/menu-da-conta";
 import { NAVEGACAO, ROTULO_DO_GRUPO } from "@/components/shell/navegacao";
+import {
+  Dialogo,
+  DialogoCabecalho,
+  DialogoConteudo,
+  DialogoCorpo,
+  DialogoGatilho,
+  DialogoTitulo,
+} from "@/components/ui/dialogo";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -17,9 +27,26 @@ function estaAtivo(href: string, caminho: string) {
   return href === "/" ? caminho === "/" : caminho.startsWith(href);
 }
 
+// O respiro pro indicador de início do iPhone já vem do
+// `pb-[env(safe-area-inset-bottom)]` do <nav>. Um `pb` maior aqui somaria aos
+// dois, e o rótulo acaba parecendo flutuar longe demais da borda.
+const classeDoAlvo = (ativo: boolean) =>
+  cn("flex flex-col items-center gap-1 px-1 pt-2 pb-1.5 text-2xs font-semibold", ativo ? "text-ink" : "text-ink-muted");
+
+function ConteudoDoAlvo({ icone: Icone, rotulo, ativo }: { icone: LucideIcon; rotulo: string; ativo: boolean }) {
+  return (
+    <>
+      <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", ativo && "bg-brand-soft")}>
+        <Icone className={cn("size-5", ativo ? "text-brand" : "text-ink-subtle")} aria-hidden />
+      </span>
+      {rotulo}
+    </>
+  );
+}
+
 /**
  * Casca do sistema: barra lateral num plano abaixo do conteúdo no desktop,
- * barra inferior de cinco destinos no celular. O conteúdo tem largura
+ * no celular, barra inferior com quatro destinos e "Mais". O conteúdo tem largura
  * máxima própria para não esticar tabela e formulário em tela larga.
  */
 export function AppShell({ usuario, children }: Props) {
@@ -28,7 +55,10 @@ export function AppShell({ usuario, children }: Props) {
     (i) => (!i.somenteAdmin || usuario.isAdmin) && (!i.somenteGestao || usuario.gestao) && (!i.somenteFinanceiro || usuario.financeiro),
   );
   const itens = permitidos.filter((i) => !i.somenteCelular);
-  const noCelular = permitidos.filter((i) => i.noCelular).slice(0, 5);
+  const noCelular = permitidos.filter((i) => i.noCelular).slice(0, 4);
+  const emMais = permitidos.filter((i) => !noCelular.includes(i));
+  const [maisAberto, setMaisAberto] = React.useState(false);
+  const maisAtivo = emMais.some((i) => estaAtivo(i.href, caminho));
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
@@ -100,40 +130,51 @@ export function AppShell({ usuario, children }: Props) {
 
         <div className="flex flex-1 flex-col pb-20 md:pb-0">{children}</div>
 
-        {/* Barra inferior: só no celular. Cinco itens alcançáveis com o polegar. */}
+        {/* Barra inferior: só no celular. Cinco alvos alcançáveis com o polegar. */}
         <nav
           aria-label="Principal"
           className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface-raised/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
           {noCelular.map((item) => {
             const ativo = estaAtivo(item.href, caminho);
-            const Icone = item.icone;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={ativo ? "page" : undefined}
-                className={cn(
-                  // O respiro pro indicador de início do iPhone já vem do
-                  // `pb-[env(safe-area-inset-bottom)]` do <nav> pai. Um
-                  // `pb` maior aqui somaria aos dois, e o rótulo acaba
-                  // parecendo flutuar longe demais da borda.
-                  "flex flex-col items-center gap-1 px-1 pt-2 pb-1.5 text-2xs font-semibold",
-                  ativo ? "text-ink" : "text-ink-muted",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid h-7 w-12 place-items-center rounded-full transition-colors",
-                    ativo && "bg-brand-soft",
-                  )}
-                >
-                  <Icone className={cn("size-5", ativo ? "text-brand" : "text-ink-subtle")} aria-hidden />
-                </span>
-                {item.rotuloCurto}
+              <Link key={item.href} href={item.href} aria-current={ativo ? "page" : undefined} className={classeDoAlvo(ativo)}>
+                <ConteudoDoAlvo icone={item.icone} rotulo={item.rotuloCurto} ativo={ativo} />
               </Link>
             );
           })}
+
+          <Dialogo open={maisAberto} onOpenChange={setMaisAberto}>
+            <DialogoGatilho className={classeDoAlvo(maisAtivo)}>
+              <ConteudoDoAlvo icone={Ellipsis} rotulo="Mais" ativo={maisAtivo} />
+            </DialogoGatilho>
+            <DialogoConteudo aria-describedby={undefined}>
+              <DialogoCabecalho>
+                <DialogoTitulo>Mais</DialogoTitulo>
+              </DialogoCabecalho>
+              <DialogoCorpo className="flex flex-col gap-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                {emMais.map((item) => {
+                  const ativo = estaAtivo(item.href, caminho);
+                  const Icone = item.icone;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={ativo ? "page" : undefined}
+                      onClick={() => setMaisAberto(false)}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded-md px-3 text-base font-semibold",
+                        ativo ? "bg-brand-soft text-ink" : "text-ink-muted hover:bg-surface-sunken",
+                      )}
+                    >
+                      <Icone className={cn("size-5", ativo ? "text-brand" : "text-ink-subtle")} aria-hidden />
+                      {item.rotulo}
+                    </Link>
+                  );
+                })}
+              </DialogoCorpo>
+            </DialogoConteudo>
+          </Dialogo>
         </nav>
       </div>
     </div>
