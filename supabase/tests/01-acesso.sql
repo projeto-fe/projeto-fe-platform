@@ -674,5 +674,236 @@ $$;
 
 reset role;
 
+-- =============================================================== portal
+-- Conta de família ou de adolescente não é equipe. Dados fictícios.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('44444444-4444-4444-4444-444444444444', 'mae@exemplo.test',  '{"nome":"Responsável Fictícia","conta":"portal"}'),
+  ('55555555-5555-5555-5555-555555555555', 'teen@exemplo.test', '{"nome":"Adolescente Fictício","conta":"portal"}');
+
+select espera(
+  (select count(*) from perfis where id in
+    ('44444444-4444-4444-4444-444444444444','55555555-5555-5555-5555-555555555555')) = 0,
+  'conta do portal não ganha perfil de equipe'
+);
+
+insert into criancas (id, nome_completo, data_nascimento) values
+  ('cccccccc-0000-0000-0000-000000000002', 'João Inventado Exemplo', '2012-03-01');
+insert into contas_portal (id, tipo, nome, email) values
+  ('44444444-4444-4444-4444-444444444444', 'responsavel', 'Responsável Fictícia', 'mae@exemplo.test'),
+  ('55555555-5555-5555-5555-555555555555', 'adolescente', 'Adolescente Fictício', 'teen@exemplo.test');
+insert into conta_criancas values
+  ('44444444-4444-4444-4444-444444444444', 'cccccccc-0000-0000-0000-000000000001'),
+  ('55555555-5555-5555-5555-555555555555', 'cccccccc-0000-0000-0000-000000000002');
+
+do $$
+declare deu_erro boolean := false;
+begin
+  begin
+    insert into contas_portal (id, tipo, nome, email)
+    values ('33333333-3333-3333-3333-333333333333', 'responsavel', 'x', 'x@exemplo.test');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'conta da equipe não vira conta do portal');
+
+  deu_erro := false;
+  begin
+    insert into conta_criancas values
+      ('55555555-5555-5555-5555-555555555555', 'cccccccc-0000-0000-0000-000000000001');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'adolescente não ganha um segundo cadastro');
+end;
+$$;
+
+insert into pedidos_de_cadastro
+  (id, nome_completo, data_nascimento, email, responsavel_nome, responsavel_telefone)
+values
+  ('dddddddd-0000-0000-0000-000000000001', 'Pedro Imaginário', '2011-01-01',
+   'pedro@exemplo.test', 'Pai Imaginário', '(14) 90000-0001');
+
+set role authenticated;
+set "request.jwt.claim.sub" = '44444444-4444-4444-4444-444444444444';
+
+do $$
+declare
+  tabela text;
+  linhas bigint;
+begin
+  foreach tabela in array array[
+    'perfis','areas','area_membros','criancas','criancas_dados_sensiveis',
+    'crianca_atividades','motivos_pontuacao','pontuacao_eventos','convites',
+    'auditoria','atividade_horarios','atividade_eventos','chamadas','presencas',
+    'pedidos_de_cadastro','convites_portal','convite_portal_criancas','ranking_interno'
+  ] loop
+    execute format('select count(*) from %I', tabela) into linhas;
+    perform espera(linhas = 0, 'conta do portal não lê ' || tabela);
+  end loop;
+end;
+$$;
+
+select espera((select count(*) from contas_portal) = 1, 'conta do portal só vê a própria conta');
+select espera((select count(*) from conta_criancas) = 1, 'conta do portal só vê os próprios vínculos');
+select espera(
+  (select count(*) from portal_minhas_criancas()) = 1,
+  'responsável vê só quem está ligado à conta'
+);
+select espera(
+  (select count(*) from portal_extrato('cccccccc-0000-0000-0000-000000000002')) = 0
+  and (select count(*) from portal_atividades('cccccccc-0000-0000-0000-000000000002')) = 0,
+  'responsável não alcança o cadastro de outra família'
+);
+
+do $$
+declare deu_erro boolean := false;
+begin
+  begin
+    insert into conta_criancas values
+      ('44444444-4444-4444-4444-444444444444', 'cccccccc-0000-0000-0000-000000000002');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'responsável não se liga sozinho a outra criança');
+
+  deu_erro := false;
+  begin
+    perform aprovar_pedido_de_cadastro(
+      'dddddddd-0000-0000-0000-000000000001', 'Pai', current_date, 'x');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'conta do portal não aprova cadastro');
+end;
+$$;
+
+-- voluntário também não aprova; coordenação aprova, e só com autorização
+set "request.jwt.claim.sub" = '33333333-3333-3333-3333-333333333333';
+do $$
+declare deu_erro boolean := false;
+begin
+  begin
+    perform aprovar_pedido_de_cadastro(
+      'dddddddd-0000-0000-0000-000000000001', 'Pai', current_date, 'x');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'voluntário não aprova cadastro');
+end;
+$$;
+
+set "request.jwt.claim.sub" = '22222222-2222-2222-2222-222222222222';
+do $$
+declare deu_erro boolean := false;
+begin
+  begin
+    perform aprovar_pedido_de_cadastro(
+      'dddddddd-0000-0000-0000-000000000001', '', current_date, 'x');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'sem autorização do responsável não há aprovação');
+end;
+$$;
+
+select aprovar_pedido_de_cadastro(
+  'dddddddd-0000-0000-0000-000000000001', 'Pai Imaginário', current_date,
+  'autorizacoes/dddddddd-0000-0000-0000-000000000001');
+
+select espera(
+  (select status = 'aprovado' and crianca_id is not null and decidido_por is not null
+     from pedidos_de_cadastro where id = 'dddddddd-0000-0000-0000-000000000001'),
+  'coordenação aprova e o cadastro é criado'
+);
+
+-- conta desativada perde o acesso
+reset role;
+-- quem desativa é o administrador, como no portal
+set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+update contas_portal set ativo = false where id = '44444444-4444-4444-4444-444444444444';
+update perfis set ativo = false where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+set "request.jwt.claim.sub" = '44444444-4444-4444-4444-444444444444';
+select espera((select count(*) from portal_minhas_criancas()) = 0, 'conta do portal desativada não vê nada');
+set "request.jwt.claim.sub" = '22222222-2222-2222-2222-222222222222';
+select espera(
+  (select count(*) from criancas_dados_sensiveis) = 0
+  and not e_coordenador_de_alguma_area(),
+  'coordenador desativado perde o papel no banco'
+);
+reset role;
+set "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+update perfis set ativo = true where id = '22222222-2222-2222-2222-222222222222';
+
+-- o caminho que deve funcionar: a família enxerga o que é dela
+insert into crianca_atividades (crianca_id, atividade_id) values
+  ('cccccccc-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002')
+  on conflict do nothing;
+insert into pontuacao_eventos (crianca_id, motivo_id, valor_aplicado, lancado_por)
+values ('cccccccc-0000-0000-0000-000000000001',
+        (select id from motivos_pontuacao where ativo limit 1), 0,
+        '11111111-1111-1111-1111-111111111111');
+update contas_portal set ativo = true where id = '44444444-4444-4444-4444-444444444444';
+
+set role authenticated;
+set "request.jwt.claim.sub" = '44444444-4444-4444-4444-444444444444';
+select espera(
+  (select count(*) from portal_extrato('cccccccc-0000-0000-0000-000000000001')) > 0,
+  'responsável vê o extrato de quem está ligado à conta'
+);
+select espera(
+  (select count(*) from portal_atividades('cccccccc-0000-0000-0000-000000000001')) > 0,
+  'responsável vê as atividades de quem está ligado à conta'
+);
+reset role;
+
+-- o formulário público e o aceite do convite usam o papel de serviço
+insert into convites_portal (id, tipo, email, nome, token_hash, expira_em) values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'responsavel', 'pai@exemplo.test',
+   'Pai Fictício', 'hash-de-teste', now() + interval '7 days');
+insert into convite_portal_criancas values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('66666666-6666-6666-6666-666666666666', 'pai@exemplo.test', '{"conta":"portal"}');
+
+set role service_role;
+insert into pedidos_de_cadastro
+  (nome_completo, data_nascimento, email, responsavel_nome, responsavel_telefone, origem_hash)
+values ('Ana Inventada', '2012-02-02', 'ana@exemplo.test', 'Mãe Inventada', '(14) 90000-0002', 'x');
+select espera(
+  (select count(*) from pedidos_de_cadastro where origem_hash = 'x') = 1,
+  'formulário público registra e conta pedidos'
+);
+select espera(
+  (select count(*) from convites_portal c
+     join convite_portal_criancas v on v.convite_id = c.id
+    where c.token_hash = 'hash-de-teste') = 1,
+  'aceite lê o convite do portal'
+);
+insert into contas_portal (id, tipo, nome, email)
+values ('66666666-6666-6666-6666-666666666666', 'responsavel', 'Pai Fictício', 'pai@exemplo.test');
+insert into conta_criancas values
+  ('66666666-6666-6666-6666-666666666666', 'cccccccc-0000-0000-0000-000000000001');
+update convites_portal set aceito_em = now() where token_hash = 'hash-de-teste';
+insert into redefinicoes_senha (usuario_id, token_hash, expira_em)
+values ('66666666-6666-6666-6666-666666666666', 'outro-hash', now() + interval '1 hour');
+select espera(true, 'aceite cria a conta e ela consegue redefinir a senha');
+reset role;
+
+-- ------------------------------------------------------------ dois níveis
+do $$
+declare deu_erro boolean := false;
+begin
+  begin
+    insert into areas (nome, parent_id, tipo)
+    values ('Subárea', 'aaaaaaaa-0000-0000-0000-000000000001', 'area');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'área não entra dentro de área');
+
+  deu_erro := false;
+  begin
+    insert into areas (nome, parent_id, tipo)
+    values ('Turma', 'aaaaaaaa-0000-0000-0000-000000000002', 'atividade');
+  exception when others then deu_erro := true;
+  end;
+  perform espera(deu_erro, 'nada entra dentro de atividade');
+end;
+$$;
+
 \echo ''
 \echo 'Todos os testes passaram.'

@@ -48,11 +48,20 @@ export async function redefinirSenha(
   if (pedido.usado_em) return { erro: "Este link já foi usado." };
   if (new Date(pedido.expira_em) < new Date()) return { erro: "Este link venceu." };
 
-  const { data: perfil } = await admin
+  let { data: perfil } = await admin
     .from("perfis")
     .select("email, ativo")
     .eq("id", pedido.usuario_id)
     .maybeSingle();
+  const daEquipe = Boolean(perfil);
+
+  if (!perfil) {
+    ({ data: perfil } = await admin
+      .from("contas_portal")
+      .select("email, ativo")
+      .eq("id", pedido.usuario_id)
+      .maybeSingle());
+  }
 
   if (!perfil || !perfil.ativo) return { erro: "Esta conta não tem mais acesso ao portal." };
 
@@ -65,9 +74,9 @@ export async function redefinirSenha(
   await admin.from("redefinicoes_senha").update({ usado_em: new Date().toISOString() }).eq("id", pedido.id);
 
   await registrarAuditoria({
-    atorId: pedido.usuario_id,
+    atorId: daEquipe ? pedido.usuario_id : null,
     acao: "redefiniu a própria senha",
-    entidade: "perfis",
+    entidade: daEquipe ? "perfis" : "contas_portal",
     entidadeId: pedido.usuario_id,
     sensivel: true,
   });

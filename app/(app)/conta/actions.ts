@@ -58,16 +58,12 @@ export async function enviarFotoDoUsuario(
   _anterior: EstadoDaFoto,
   dados: FormData,
 ): Promise<EstadoDaFoto> {
-  const supabase = await criarClienteDoServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const pessoa = await exigirPessoaLogada();
 
   const arquivo = dados.get("foto");
   if (!(arquivo instanceof File)) return { erro: "Escolha um arquivo de imagem." };
 
-  const resultado = await enviarFoto(caminhoFotoDoUsuario(user.id), arquivo);
+  const resultado = await enviarFoto(caminhoFotoDoUsuario(pessoa.id), arquivo);
   if (resultado.erro) return resultado;
 
   revalidatePath("/", "layout");
@@ -78,13 +74,9 @@ export async function enviarFotoDoUsuario(
 // para bater com a assinatura que `UploadDeFoto` espera de `acaoDeRemover`.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function removerFotoDoUsuario(_dados: FormData) {
-  const supabase = await criarClienteDoServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const pessoa = await exigirPessoaLogada();
 
-  await removerFoto(caminhoFotoDoUsuario(user.id));
+  await removerFoto(caminhoFotoDoUsuario(pessoa.id));
   revalidatePath("/", "layout");
 }
 

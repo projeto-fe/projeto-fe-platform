@@ -9,7 +9,7 @@ import { NAVEGACAO, ROTULO_DO_GRUPO } from "@/components/shell/navegacao";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  usuario: { id: string; nome: string; papel: string; isAdmin: boolean };
+  usuario: { id: string; nome: string; papel: string; isAdmin: boolean; gestao?: boolean };
   children: React.ReactNode;
 };
 
@@ -24,7 +24,9 @@ function estaAtivo(href: string, caminho: string) {
  */
 export function AppShell({ usuario, children }: Props) {
   const caminho = usePathname();
-  const permitidos = NAVEGACAO.filter((i) => !i.somenteAdmin || usuario.isAdmin);
+  const permitidos = NAVEGACAO.filter(
+    (i) => (!i.somenteAdmin || usuario.isAdmin) && (!i.somenteGestao || usuario.gestao),
+  );
   const itens = permitidos.filter((i) => !i.somenteCelular);
   const noCelular = permitidos.filter((i) => i.noCelular).slice(0, 5);
 
