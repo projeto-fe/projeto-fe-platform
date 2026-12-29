@@ -4,6 +4,7 @@ import { carregarEstrutura, listarAtividades } from "@/lib/estrutura";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
+import { carregarImagem } from "./imagem-dados";
 import { montarValores } from "./valores";
 
 /**
@@ -22,19 +23,20 @@ export async function dadosDaCrianca(id: string) {
   const pessoa = await exigirPessoaLogada();
   const supabase = await criarClienteDoServidor();
 
-  const [crianca, sensiveis, inscricoes, estrutura] = await Promise.all([
+  const [crianca, sensiveis, inscricoes, estrutura, imagem] = await Promise.all([
     supabase.from("criancas").select("*").eq("id", id).maybeSingle(),
     // Voluntário simplesmente não recebe linha aqui: a política do banco
     // resolve, sem a interface precisar decidir.
     supabase.from("criancas_dados_sensiveis").select("*").eq("crianca_id", id).maybeSingle(),
     supabase.from("crianca_atividades").select("atividade_id").eq("crianca_id", id),
     carregarEstrutura(),
+    carregarImagem(supabase, id),
   ]);
 
   if (!crianca.data) notFound();
 
   return {
-    valores: montarValores(crianca.data, sensiveis.data, inscricoes.data ?? []),
+    valores: { ...montarValores(crianca.data, sensiveis.data, inscricoes.data ?? []), imagem },
     atividades: listarAtividades(estrutura),
     podeVerSensiveis: pessoa.isAdmin || pessoa.coordenaAlgumaArea,
   };

@@ -18,12 +18,17 @@ import {
   DialogoTitulo,
   useAcaoEmDialogo,
 } from "@/components/ui/dialogo";
+import { comArquivoReduzido } from "@/lib/reduzir-imagem";
 
 import { salvarCrianca, type EstadoDaCrianca } from "./actions";
 import { CamposDaCrianca } from "./campos";
 import type { Atividade, ValoresDaCrianca } from "./valores";
 
 const inicial: EstadoDaCrianca = {};
+
+async function salvar(anterior: EstadoDaCrianca, dados: FormData) {
+  return salvarCrianca(anterior, await comArquivoReduzido(dados));
+}
 
 type Props = {
   valores?: ValoresDaCrianca;
@@ -55,7 +60,7 @@ export function CadastroDaCriancaEmDialogo({
   podeVerSensiveis,
   aoSalvar,
 }: Props & { aoSalvar: () => void }) {
-  const { estado, enviar, enviando: salvando } = useAcaoEmDialogo(salvarCrianca, inicial, aoSalvar);
+  const { estado, enviar, enviando: salvando } = useAcaoEmDialogo(salvar, inicial, aoSalvar);
   const editando = Boolean(valores.id);
 
   return (
@@ -107,7 +112,7 @@ export function FormularioDaCrianca({ valores = {}, atividades, podeVerSensiveis
   const router = useRouter();
   const voltarParaLista = React.useCallback(() => router.push("/criancas"), [router]);
   const { estado, enviar, enviando: salvando } = useAcaoEmDialogo(
-    salvarCrianca,
+    salvar,
     inicial,
     voltarParaLista,
   );
