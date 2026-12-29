@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Bell, Ellipsis, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type Props = {
-  usuario: { id: string; nome: string; papel: string; isAdmin: boolean; gestao?: boolean; financeiro?: boolean };
+  usuario: { id: string; nome: string; papel: string; isAdmin: boolean; gestao?: boolean; financeiro?: boolean; avisos?: number };
   children: React.ReactNode;
 };
 
@@ -41,6 +41,14 @@ function ConteudoDoAlvo({ icone: Icone, rotulo, ativo }: { icone: LucideIcon; ro
       </span>
       {rotulo}
     </>
+  );
+}
+
+function Contador({ n }: { n: number }) {
+  return (
+    <span className="ml-auto min-w-5 rounded-full bg-brand-soft px-1.5 text-center text-2xs font-semibold text-brand-ink tabular-nums">
+      {n}
+    </span>
   );
 }
 
@@ -101,6 +109,7 @@ export function AppShell({ usuario, children }: Props) {
                         aria-hidden
                       />
                       {item.rotulo}
+                      {item.href === "/avisos" && usuario.avisos ? <Contador n={usuario.avisos} /> : null}
                     </Link>
                   );
                 })}
@@ -125,7 +134,17 @@ export function AppShell({ usuario, children }: Props) {
           <Link href="/" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <Logo compacto />
           </Link>
-          <MenuDaConta usuarioId={usuario.id} nome={usuario.nome} papel={usuario.papel} compacto />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/avisos"
+              aria-label={usuario.avisos ? `Avisos, ${usuario.avisos} não lidos` : "Avisos"}
+              className="relative grid size-11 place-items-center rounded-full text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <Bell className="size-5" aria-hidden />
+              {usuario.avisos ? <span className="absolute top-2 right-2 size-2.5 rounded-full bg-brand" aria-hidden /> : null}
+            </Link>
+            <MenuDaConta usuarioId={usuario.id} nome={usuario.nome} papel={usuario.papel} compacto />
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col pb-20 md:pb-0">{children}</div>

@@ -61,6 +61,7 @@ describe("AppShell", () => {
     fireEvent.click(within(barraInferior()).getByRole("button", { name: "Mais" }));
     const folha = screen.getByRole("dialog");
     expect(within(folha).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/avisos",
       "/acampamentos",
       "/estrutura",
     ]);

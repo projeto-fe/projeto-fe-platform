@@ -1,4 +1,5 @@
 import {
+  Bell,
   Home,
   Star,
   Users,
@@ -37,6 +38,7 @@ export const NAVEGACAO: ItemDeNavegacao[] = [
   { href: "/criancas", rotulo: "Crianças", rotuloCurto: "Crianças", icone: Users, grupo: "operacao", noCelular: true },
   { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Star, grupo: "operacao", noCelular: true },
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
+  { href: "/avisos", rotulo: "Avisos", rotuloCurto: "Avisos", icone: Bell, grupo: "operacao" },
   { href: "/acampamentos", rotulo: "Acampamentos", rotuloCurto: "Acampar", icone: Tent, grupo: "operacao" },
   { href: "/familias", rotulo: "Famílias", rotuloCurto: "Famílias", icone: House, grupo: "operacao", somenteGestao: true },
   { href: "/mercadinho", rotulo: "Mercadinho", rotuloCurto: "Mercadinho", icone: ShoppingBasket, grupo: "operacao", somenteGestao: true },
