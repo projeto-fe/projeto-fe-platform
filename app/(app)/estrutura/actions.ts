@@ -38,7 +38,8 @@ export async function criarNo(
   const supabase = await criarClienteDoServidor();
   const { error } = await supabase.from("areas").insert({
     nome: analise.data.nome,
-    parent_id: analise.data.parent_id,
+    // área é sempre raiz; só atividade fica dentro de alguma coisa
+    parent_id: analise.data.tipo === "area" ? null : analise.data.parent_id,
     tipo: analise.data.tipo,
     descricao_horario: analise.data.descricao_horario ?? null,
   });
@@ -99,6 +100,9 @@ export async function editarNo(
   if (error) {
     if (error.message.includes("atividade_precisa_de_area")) {
       return { erro: "Atividade precisa estar dentro de uma área." };
+    }
+    if (error.message.includes("dois_niveis")) {
+      return { erro: "Atividade fica direto dentro de uma área." };
     }
     if (error.message.includes("mesma") || error.message.includes("ciclo")) {
       return { erro: "Não dá para mover para dentro da própria descendência." };

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 
 import { CabecalhoDaPagina, CorpoDaPagina } from "@/components/shell/cabecalho-da-pagina";
-import { carregarEstrutura, listarAreas } from "@/lib/estrutura";
-import { exigirPessoaLogada } from "@/lib/sessao";
-import { criarClienteDoServidor } from "@/lib/supabase/server";
+import { Network } from "lucide-react";
 
-import { Arvore } from "./arvore";
+import { Card } from "@/components/ui/card";
+import { EstadoVazio } from "@/components/ui/estado-vazio";
+import { carregarEstrutura, listarAreasPrincipais } from "@/lib/estrutura";
+import { exigirPessoaLogada } from "@/lib/sessao";
+
+import { GradeDeCartoes } from "./cartoes";
 import { NovoNoDialogo } from "./dialogos";
 
 export const metadata: Metadata = {
@@ -15,14 +18,9 @@ export const metadata: Metadata = {
 
 export default async function Estrutura() {
   const pessoa = await exigirPessoaLogada();
-  const supabase = await criarClienteDoServidor();
+  const raizes = await carregarEstrutura();
 
-  const [raizes, equipe] = await Promise.all([
-    carregarEstrutura(),
-    supabase.from("perfis").select("id, nome").eq("ativo", true).order("nome"),
-  ]);
-
-  const areas = listarAreas(raizes);
+  const areas = listarAreasPrincipais(raizes);
 
   return (
     <>
@@ -33,7 +31,17 @@ export default async function Estrutura() {
       />
 
       <CorpoDaPagina>
-        <Arvore raizes={raizes} pessoas={equipe.data ?? []} areas={areas} podeEditar={pessoa.isAdmin} />
+        {raizes.length > 0 ? (
+          <GradeDeCartoes nos={raizes} />
+        ) : (
+          <Card>
+            <EstadoVazio
+              icone={Network}
+              titulo="Nenhuma área ainda"
+              descricao="Comece pelas grandes frentes do projeto, como Educacional ou Esportiva. Depois crie as atividades dentro de cada uma."
+            />
+          </Card>
+        )}
       </CorpoDaPagina>
     </>
   );

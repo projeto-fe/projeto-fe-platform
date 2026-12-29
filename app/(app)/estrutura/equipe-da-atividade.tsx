@@ -7,18 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AvisoDoFormulario, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
 import { Badge } from "@/components/ui/badge";
 import { Confirmacao } from "@/components/ui/confirmacao";
-import {
-  Dialogo,
-  DialogoCabecalho,
-  DialogoConteudo,
-  DialogoCorpo,
-  DialogoDescricao,
-  DialogoFechar,
-  DialogoGatilho,
-  DialogoRodape,
-  DialogoTitulo,
-  useAcaoEmDialogo,
-} from "@/components/ui/dialogo";
+import { useAcaoEmDialogo } from "@/components/ui/dialogo";
 import { Iniciais } from "@/components/ui/iniciais";
 
 import { desvincularPessoa, vincularPessoa, type EstadoDaEstrutura } from "./actions";
@@ -127,60 +116,5 @@ export function EquipeDaAtividadeConteudo({
         </Button>
       </form>
     </div>
-  );
-}
-
-/**
- * Vínculo de pessoa direto na atividade, não na área inteira, em diálogo
- * rápido a partir da árvore.
- */
-export function EquipeDaAtividadeDialogo({
-  atividadeId,
-  atividadeNome,
-  membros,
-  pessoas,
-}: {
-  atividadeId: string;
-  atividadeNome: string;
-  membros: Membro[];
-  pessoas: Pessoa[];
-}) {
-  const [aberto, setAberto] = React.useState(false);
-
-  return (
-    <Dialogo open={aberto} onOpenChange={setAberto}>
-      <DialogoGatilho asChild>
-        <Button variant="ghost" size="sm">
-          <UserPlus aria-hidden />
-          Equipe
-        </Button>
-      </DialogoGatilho>
-
-      <DialogoConteudo largura="sm">
-        <DialogoCabecalho>
-          <DialogoTitulo>Equipe de {atividadeNome}</DialogoTitulo>
-          <DialogoDescricao>
-            Vínculo aqui vale só nesta atividade, não na área inteira.
-          </DialogoDescricao>
-        </DialogoCabecalho>
-
-        <DialogoCorpo>
-          <EquipeDaAtividadeConteudo
-            atividadeId={atividadeId}
-            atividadeNome={atividadeNome}
-            membros={membros}
-            pessoas={pessoas}
-          />
-        </DialogoCorpo>
-
-        <DialogoRodape>
-          <DialogoFechar asChild>
-            <Button type="button" variant="outline">
-              Fechar
-            </Button>
-          </DialogoFechar>
-        </DialogoRodape>
-      </DialogoConteudo>
-    </Dialogo>
   );
 }

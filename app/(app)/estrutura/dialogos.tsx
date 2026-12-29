@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Clock, Plus, UserPlus, X } from "lucide-react";
+import { AlertCircle, Plus, UserPlus, X } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,8 @@ import {
   DialogoTitulo,
   useAcaoEmDialogo,
 } from "@/components/ui/dialogo";
-import { CamposDeRecorrencia, rotuloDaRecorrencia } from "@/components/calendario/campos-de-recorrencia";
+import { CamposDeRecorrencia } from "@/components/calendario/campos-de-recorrencia";
+import { rotuloDaRecorrencia } from "@/lib/recorrencia";
 import type { HorarioDaAtividade } from "@/lib/estrutura";
 
 import {
@@ -136,18 +137,7 @@ export function NovoNoDialogo({
                     ajuda="Texto livre, só para a equipe se orientar."
                   />
                 </>
-              ) : (
-                <CampoSelecao
-                  id="parent_id"
-                  name="parent_id"
-                  rotulo="Dentro de outra área"
-                  colunas={12}
-                  defaultValue={areaInicial ?? ""}
-                  opcoes={areas.map((a) => ({ value: a.id, label: a.nome }))}
-                  placeholder="Área raiz, sem pai"
-                  ajuda="Deixe em branco pra ser uma área raiz, como Educacional ou Esportiva."
-                />
-              )}
+              ) : null}
             </GradeDeCampos>
 
           </DialogoCorpo>
@@ -185,7 +175,7 @@ type NoParaEditar = {
 };
 
 /**
- * Renomear, mover de área e (só atividade) ajustar o texto livre de horário.
+ * Renomear, mover atividade de área e (só atividade) ajustar o texto livre de horário.
  * O tipo (área ou atividade) não muda depois de criado.
  */
 export function EditarNoDialogo({
@@ -200,7 +190,6 @@ export function EditarNoDialogo({
   aoMudarAberto: (aberto: boolean) => void;
 }) {
   const { estado, enviar, enviando } = useAcaoEmDialogo(editarNo, inicial, () => aoMudarAberto(false));
-  const outrasAreas = areas.filter((a) => a.id !== no.id);
 
   return (
     <Dialogo open={aberto} onOpenChange={aoMudarAberto}>
@@ -212,7 +201,7 @@ export function EditarNoDialogo({
             <DialogoTitulo>Editar {no.tipo === "area" ? "área" : "atividade"}</DialogoTitulo>
             <DialogoDescricao>
               {no.tipo === "area"
-                ? "Nome e, se preciso, para dentro de qual área ela vai."
+                ? "Nome da área."
                 : "Nome, a área em que fica e o texto livre de horário."}
             </DialogoDescricao>
           </DialogoCabecalho>
@@ -239,7 +228,7 @@ export function EditarNoDialogo({
                     colunas={12}
                     obrigatorio
                     defaultValue={no.parent_id ?? undefined}
-                    opcoes={outrasAreas.map((a) => ({ value: a.id, label: a.nome }))}
+                    opcoes={areas.map((a) => ({ value: a.id, label: a.nome }))}
                     placeholder="Escolher área"
                   />
                   <Campo
@@ -253,17 +242,11 @@ export function EditarNoDialogo({
                     defaultValue={no.descricao_horario ?? ""}
                   />
                 </>
-              ) : (
-                <CampoSelecao
-                  id={`area-edicao-${no.id}`}
-                  name="parent_id"
-                  rotulo="Dentro da área"
-                  colunas={12}
-                  defaultValue={no.parent_id ?? ""}
-                  opcoes={outrasAreas.map((a) => ({ value: a.id, label: a.nome }))}
-                  placeholder="Área raiz, sem pai"
-                />
-              )}
+              ) : no.parent_id ? (
+                <p className="col-span-12 text-sm text-ink-muted">
+                  Esta é uma subárea antiga. Ao salvar, ela passa a ser uma área principal.
+                </p>
+              ) : null}
             </GradeDeCampos>
           </DialogoCorpo>
 
@@ -393,8 +376,8 @@ function horaCurta(hora: string) {
 }
 
 /**
- * Miolo do cronograma (lista + form), sem casca de diálogo: usado tanto no
- * diálogo rápido da árvore quanto direto na página dedicada da atividade.
+ * Cronograma da atividade: lista e formulário. Cancelamento de uma data ou
+ * evento extra fica nas exceções (Spec 0005).
  */
 export function CronogramaConteudo({
   atividadeId,
@@ -494,59 +477,5 @@ export function CronogramaConteudo({
             </Button>
           </form>
     </div>
-  );
-}
-
-/**
- * Cronograma recorrente da atividade, em diálogo rápido a partir da árvore.
- * Exceção pontual (cancelar uma data, lançar evento extra) fica no
- * calendário, escolhida no próprio dia, não aqui (Spec 0005).
- */
-export function CronogramaDialogo({
-  atividadeId,
-  atividadeNome,
-  horarios,
-  gatilho,
-}: {
-  atividadeId: string;
-  atividadeNome: string;
-  horarios: HorarioDaAtividade[];
-  gatilho?: React.ReactNode;
-}) {
-  const [aberto, setAberto] = React.useState(false);
-
-  return (
-    <Dialogo open={aberto} onOpenChange={setAberto}>
-      <DialogoGatilho asChild>
-        {gatilho ?? (
-          <Button variant="ghost" size="sm">
-            <Clock aria-hidden />
-            Horários
-          </Button>
-        )}
-      </DialogoGatilho>
-
-      <DialogoConteudo largura="sm">
-        <DialogoCabecalho>
-          <DialogoTitulo>Horários de {atividadeNome}</DialogoTitulo>
-          <DialogoDescricao>
-            Cronograma que alimenta o calendário. Cancelamento de uma data ou evento extra se
-            registra direto no calendário, no dia certo.
-          </DialogoDescricao>
-        </DialogoCabecalho>
-
-        <DialogoCorpo>
-          <CronogramaConteudo atividadeId={atividadeId} horarios={horarios} />
-        </DialogoCorpo>
-
-        <DialogoRodape>
-          <DialogoFechar asChild>
-            <Button type="button" variant="outline">
-              Fechar
-            </Button>
-          </DialogoFechar>
-        </DialogoRodape>
-      </DialogoConteudo>
-    </Dialogo>
   );
 }

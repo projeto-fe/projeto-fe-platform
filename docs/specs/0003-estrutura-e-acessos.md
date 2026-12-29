@@ -22,10 +22,11 @@ quem fez o quê com dado de criança.
 
 ### Montar a estrutura
 
-Administrador cria área, cria atividades dentro da área e pode criar subárea quando a estrutura
-for mais profunda. A tela mostra a árvore, com ações explícitas de adicionar, mover e renomear.
+Administrador cria área e, dentro dela, atividades. São só esses dois níveis: área não fica dentro de
+área, e nada fica dentro de atividade. O banco recusa o contrário. A tela mostra um cartão por área,
+e dentro dela um cartão por atividade.
 
-Mover uma área para dentro da própria descendência é recusado com mensagem explicando o motivo.
+Mover é trocar a atividade de área.
 
 ### Alocar pessoas
 
