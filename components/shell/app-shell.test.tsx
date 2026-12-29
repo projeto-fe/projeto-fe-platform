@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell";
@@ -49,21 +49,31 @@ describe("AppShell", () => {
     expect(within(barraLateral()).queryByRole("link", { name: "Minha conta" })).toBeNull();
   });
 
-  it("dá ao celular os cinco destinos, incluindo o calendário", () => {
+  it("dá ao celular quatro destinos e leva o resto em Mais", () => {
     render(
       <AppShell usuario={voluntario}>
         <span />
       </AppShell>,
     );
     const links = within(barraInferior()).getAllByRole("link");
-    expect(links).toHaveLength(5);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      "/",
-      "/criancas",
-      "/jogai",
-      "/calendario",
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/", "/criancas", "/jogai", "/calendario"]);
+
+    fireEvent.click(within(barraInferior()).getByRole("button", { name: "Mais" }));
+    const folha = screen.getByRole("dialog");
+    expect(within(folha).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/acampamentos",
       "/estrutura",
     ]);
+  });
+
+  it("mostra o financeiro em Mais só para quem tem acesso", () => {
+    render(
+      <AppShell usuario={{ ...voluntario, financeiro: true }}>
+        <span />
+      </AppShell>,
+    );
+    fireEvent.click(within(barraInferior()).getByRole("button", { name: "Mais" }));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Financeiro" })).toBeVisible();
   });
 
   it("a conta some da barra inferior, mas continua alcançável pelo avatar do topo", () => {

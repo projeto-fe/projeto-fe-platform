@@ -24,7 +24,7 @@ export type ItemDeNavegacao = {
   somenteGestao?: boolean;
   /** Só quem tem o financeiro liberado enxerga. */
   somenteFinanceiro?: boolean;
-  /** Aparece na barra inferior do celular (cabem cinco). */
+  /** Fixo na barra inferior do celular (cabem quatro); o resto fica em "Mais". */
   noCelular?: boolean;
   /** Só na barra do celular: no desktop o item vive no menu da conta. */
   somenteCelular?: boolean;
@@ -37,7 +37,7 @@ export const NAVEGACAO: ItemDeNavegacao[] = [
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
   { href: "/acampamentos", rotulo: "Acampamentos", rotuloCurto: "Acampar", icone: Tent, grupo: "operacao" },
   { href: "/financeiro", rotulo: "Financeiro", rotuloCurto: "Financeiro", icone: Wallet, grupo: "administracao", somenteFinanceiro: true },
-  { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao", noCelular: true },
+  { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao" },
   { href: "/acessos", rotulo: "Famílias e cadastros", rotuloCurto: "Famílias", icone: UserCheck, grupo: "administracao", somenteGestao: true },
   { href: "/pessoas", rotulo: "Pessoas e acessos", rotuloCurto: "Pessoas", icone: ShieldCheck, grupo: "administracao", somenteAdmin: true },
   // Conta saiu da barra do celular para abrir vaga ao calendário. No
