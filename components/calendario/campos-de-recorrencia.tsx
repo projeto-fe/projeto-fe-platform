@@ -3,33 +3,9 @@
 import * as React from "react";
 
 import { Campo, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
-
-export const DIAS_DA_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-
-const ORDINAIS: Record<number, string> = { 1: "1ª", 2: "2ª", 3: "3ª", 4: "4ª", [-1]: "última" };
+import { DIAS_DA_SEMANA } from "@/lib/recorrencia";
 
 type Frequencia = "semanal" | "mensal_dia_fixo" | "mensal_ordinal";
-
-type Horario = {
-  frequencia: Frequencia;
-  dia_semana: number | null;
-  dia_do_mes: number | null;
-  semana_do_mes: number | null;
-};
-
-/** Rótulo curto e legível de um horário recorrente, qualquer que seja o padrão. */
-export function rotuloDaRecorrencia(h: Horario) {
-  if (h.frequencia === "semanal" && h.dia_semana !== null) {
-    return `Toda ${DIAS_DA_SEMANA[h.dia_semana].toLowerCase()}`;
-  }
-  if (h.frequencia === "mensal_dia_fixo" && h.dia_do_mes !== null) {
-    return `Todo dia ${h.dia_do_mes} do mês`;
-  }
-  if (h.frequencia === "mensal_ordinal" && h.dia_semana !== null && h.semana_do_mes !== null) {
-    return `${ORDINAIS[h.semana_do_mes] ?? h.semana_do_mes}ª ${DIAS_DA_SEMANA[h.dia_semana].toLowerCase()} do mês`;
-  }
-  return "Recorrência";
-}
 
 /**
  * Os três padrões de recorrência do calendário, no estilo Google Calendar:

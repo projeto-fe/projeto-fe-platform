@@ -20,6 +20,8 @@ export type NoDaEstrutura = {
   ativo: boolean;
   filhos: NoDaEstrutura[];
   inscritos: number;
+  /** Ids das crianças ativas inscritas direto neste nó. */
+  criancas: string[];
   membros: { usuario_id: string; nome: string; papel: "coordenador" | "voluntario" }[];
   /** Cronograma recorrente. Só populado em nó do tipo atividade. */
   horarios: HorarioDaAtividade[];
@@ -48,7 +50,10 @@ export async function carregarEstrutura(): Promise<NoDaEstrutura[]> {
       .order("nome"),
     supabase.from("area_membros").select("usuario_id, area_id, papel"),
     supabase.from("perfis").select("id, nome").eq("ativo", true),
-    supabase.from("crianca_atividades").select("atividade_id"),
+    supabase
+      .from("crianca_atividades")
+      .select("atividade_id, crianca_id, criancas!inner(ativo)")
+      .eq("criancas.ativo", true),
     supabase
       .from("atividade_horarios")
       .select("id, atividade_id, frequencia, dia_semana, dia_do_mes, semana_do_mes, hora_inicio, hora_fim, local")
@@ -58,10 +63,11 @@ export async function carregarEstrutura(): Promise<NoDaEstrutura[]> {
 
   const nomePorPessoa = new Map((pessoas.data ?? []).map((p) => [p.id, p.nome]));
 
-  const inscritosPorAtividade = new Map<string, number>();
+  const criancasPorAtividade = new Map<string, string[]>();
   for (const inscricao of inscricoes.data ?? []) {
-    const atual = inscritosPorAtividade.get(inscricao.atividade_id) ?? 0;
-    inscritosPorAtividade.set(inscricao.atividade_id, atual + 1);
+    const lista = criancasPorAtividade.get(inscricao.atividade_id) ?? [];
+    lista.push(inscricao.crianca_id);
+    criancasPorAtividade.set(inscricao.atividade_id, lista);
   }
 
   const porArea = new Map<string, NoDaEstrutura["membros"]>();
@@ -89,7 +95,8 @@ export async function carregarEstrutura(): Promise<NoDaEstrutura[]> {
     nos.set(area.id, {
       ...area,
       filhos: [],
-      inscritos: inscritosPorAtividade.get(area.id) ?? 0,
+      inscritos: criancasPorAtividade.get(area.id)?.length ?? 0,
+      criancas: criancasPorAtividade.get(area.id) ?? [],
       // coordenador primeiro, depois ordem alfabética
       membros: (porArea.get(area.id) ?? []).sort((a, b) =>
         a.papel === b.papel ? a.nome.localeCompare(b.nome) : a.papel === "coordenador" ? -1 : 1,
@@ -126,21 +133,9 @@ export function listarAtividades(raizes: NoDaEstrutura[]) {
   return achadas;
 }
 
-/**
- * Todas as áreas ATIVAS, em qualquer profundidade, com o caminho no nome
- * ("Educacional / Inglês"). Serve para os seletores de "dentro de qual
- * área": mover ou criar dentro de um ramo desativado não é opção.
- */
-export function listarAreas(raizes: NoDaEstrutura[]) {
-  const achadas: { id: string; nome: string }[] = [];
-  function andar(no: NoDaEstrutura, prefixo: string) {
-    if (no.tipo !== "area" || !no.ativo) return;
-    const nome = prefixo ? `${prefixo} / ${no.nome}` : no.nome;
-    achadas.push({ id: no.id, nome });
-    for (const filho of no.filhos) andar(filho, nome);
-  }
-  for (const raiz of raizes) andar(raiz, "");
-  return achadas;
+/** As áreas onde uma atividade pode entrar: a estrutura tem só dois níveis. */
+export function listarAreasPrincipais(raizes: NoDaEstrutura[]) {
+  return raizes.filter((no) => no.tipo === "area" && no.ativo).map(({ id, nome }) => ({ id, nome }));
 }
 
 /** Acha um nó pelo id e devolve também o caminho de ancestrais (raiz primeiro). */
@@ -157,4 +152,30 @@ export function encontrarNo(
     return null;
   }
   return andar(raizes, []);
+}
+
+/**
+ * Totais de um nó somando tudo que está dentro dele. Criança em duas
+ * atividades da mesma área conta uma vez só; o mesmo vale para a equipe.
+ * Nó desativado dentro do ramo não entra na conta.
+ */
+export function resumirRamo(no: NoDaEstrutura) {
+  const criancas = new Set<string>();
+  const pessoas = new Set<string>();
+  let atividades = 0;
+  let subareas = 0;
+
+  function andar(atual: NoDaEstrutura) {
+    for (const id of atual.criancas) criancas.add(id);
+    for (const membro of atual.membros) pessoas.add(membro.usuario_id);
+    for (const filho of atual.filhos) {
+      if (!filho.ativo) continue;
+      if (filho.tipo === "atividade") atividades++;
+      else subareas++;
+      andar(filho);
+    }
+  }
+  andar(no);
+
+  return { atividades, subareas, criancas: criancas.size, pessoas: pessoas.size };
 }
