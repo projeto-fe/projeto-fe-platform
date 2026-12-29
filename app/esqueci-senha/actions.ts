@@ -33,11 +33,20 @@ export async function pedirRedefinicaoDeSenha(
   }
 
   const admin = criarClienteAdministrativo();
-  const { data: perfil } = await admin
+  // Equipe primeiro; se não for, conta de família ou adolescente.
+  let { data: perfil } = await admin
     .from("perfis")
     .select("id, email, ativo")
     .ilike("email", analise.data.email)
     .maybeSingle();
+
+  if (!perfil) {
+    ({ data: perfil } = await admin
+      .from("contas_portal")
+      .select("id, email, ativo")
+      .eq("email", analise.data.email.toLowerCase())
+      .maybeSingle());
+  }
 
   if (!perfil || !perfil.ativo) {
     return { sucesso: MENSAGEM_UNICA };

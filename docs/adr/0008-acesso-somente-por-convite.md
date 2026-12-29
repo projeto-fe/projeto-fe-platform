@@ -1,6 +1,6 @@
 # ADR 0008: Acesso apenas por convite do administrador
 
-- Status: aceito
+- Status: aceito para a equipe; o acesso de família e adolescente está no [ADR 0017](0017-contas-do-portal-fora-da-equipe.md)
 - Data: 2026-09-14
 
 ## Contexto

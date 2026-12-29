@@ -12,12 +12,18 @@ export async function GET(
   _requisicao: Request,
   { params }: { params: Promise<{ caminho: string[] }> },
 ) {
-  await exigirPessoaLogada();
+  const pessoa = await exigirPessoaLogada();
 
   const { caminho } = await params;
   const alvo = caminho.join("/");
 
-  if (!/^institucional\/[a-z0-9-]+$/.test(alvo)) {
+  // Autorização assinada tem dado de criança: só quem decide cadastro abre.
+  const autorizacao = /^autorizacoes\/[0-9a-f-]{36}$/.test(alvo);
+  const permitido = autorizacao
+    ? pessoa.isAdmin || pessoa.coordenaAlgumaArea
+    : /^institucional\/[a-z0-9-]+$/.test(alvo);
+
+  if (!permitido) {
     return new NextResponse(null, { status: 404 });
   }
 

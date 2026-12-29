@@ -45,7 +45,10 @@ export default async function RedefinirSenha({
   else if (pedido.usado_em) situacao = "usado";
   else if (new Date(pedido.expira_em) < new Date()) situacao = "expirado";
   else {
-    const { data: perfil } = await admin.from("perfis").select("email").eq("id", pedido.usuario_id).maybeSingle();
+    let { data: perfil } = await admin.from("perfis").select("email").eq("id", pedido.usuario_id).maybeSingle();
+    if (!perfil) {
+      ({ data: perfil } = await admin.from("contas_portal").select("email").eq("id", pedido.usuario_id).maybeSingle());
+    }
     if (!perfil) situacao = "inexistente";
     else email = perfil.email;
   }

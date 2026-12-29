@@ -1,0 +1,135 @@
+import type { Metadata } from "next";
+import { LogOut, Users } from "lucide-react";
+
+import { sair } from "@/app/(app)/conta/actions";
+import { Logo } from "@/components/marca/logo";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { EstadoVazio } from "@/components/ui/estado-vazio";
+import { rotuloDaRecorrencia } from "@/lib/recorrencia";
+import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
+import { criarClienteDoServidor } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Meu acompanhamento", robots: { index: false } };
+
+type Crianca = { crianca_id: string; nome_completo: string; matricula: number; pontos: number };
+type Lancamento = { criado_em: string; rotulo: string | null; valor: number };
+type Atividade = {
+  atividade_id: string;
+  atividade_nome: string;
+  horario_id: string | null;
+  frequencia: "semanal" | "mensal_dia_fixo" | "mensal_ordinal";
+  dia_semana: number | null;
+  dia_do_mes: number | null;
+  semana_do_mes: number | null;
+  hora_inicio: string;
+  hora_fim: string;
+  local: string | null;
+};
+
+const dataCurta = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+export default async function Portal() {
+  const conta = await exigirContaDoPortal();
+  const supabase = await criarClienteDoServidor();
+
+  const { data } = await supabase.rpc("portal_minhas_criancas");
+  const criancas = await Promise.all(
+    ((data ?? []) as Crianca[]).map(async (crianca) => {
+      const alvo = { p_crianca: crianca.crianca_id };
+      const [extrato, atividades] = await Promise.all([
+        supabase.rpc("portal_extrato", alvo),
+        supabase.rpc("portal_atividades", alvo),
+      ]);
+      return {
+        ...crianca,
+        extrato: (extrato.data ?? []) as Lancamento[],
+        atividades: (atividades.data ?? []) as Atividade[],
+      };
+    }),
+  );
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-10">
+      <header className="flex items-center justify-between gap-3">
+        <Logo />
+        <form action={sair}>
+          <Button type="submit" variant="outline">
+            <LogOut aria-hidden /> Sair
+          </Button>
+        </form>
+      </header>
+
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Olá, {conta.nome}</h1>
+
+      {criancas.length === 0 ? (
+        <Card>
+          <EstadoVazio
+            icone={Users}
+            titulo="Nenhum cadastro ligado à sua conta"
+            descricao="Peça à coordenação para ligar o cadastro a este acesso."
+          />
+        </Card>
+      ) : (
+        criancas.map((crianca) => (
+          <Card key={crianca.crianca_id}>
+            <CardHeader>
+              <CardHeading>
+                <CardTitle>{crianca.nome_completo}</CardTitle>
+                <CardDescription>Matrícula {crianca.matricula}</CardDescription>
+              </CardHeading>
+              <span className="text-lg font-semibold tabular-nums">{crianca.pontos} JOGAI</span>
+            </CardHeader>
+
+            <CardBody className="flex flex-col gap-4">
+              <section className="flex flex-col gap-1.5">
+                <h3 className="text-sm font-semibold">Atividades</h3>
+                {crianca.atividades.length === 0 ? (
+                  <p className="text-sm text-ink-muted">Ainda sem atividade.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {crianca.atividades.map((a) => (
+                      <li key={a.horario_id ?? a.atividade_id} className="flex flex-wrap gap-x-2">
+                        <span className="font-semibold">{a.atividade_nome}</span>
+                        <span className="text-ink-muted">
+                          {a.horario_id
+                            ? `${rotuloDaRecorrencia(a)}, ${a.hora_inicio.slice(0, 5)} às ${a.hora_fim.slice(0, 5)}${a.local ? ` · ${a.local}` : ""}`
+                            : "horário a definir"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="flex flex-col gap-1.5">
+                <h3 className="text-sm font-semibold">Últimos pontos</h3>
+                {crianca.extrato.length === 0 ? (
+                  <p className="text-sm text-ink-muted">Nenhum lançamento ainda.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {crianca.extrato.slice(0, 10).map((l, i) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="w-12 text-ink-muted tabular-nums">
+                          {dataCurta.format(new Date(l.criado_em))}
+                        </span>
+                        <span className="min-w-0 flex-1">{l.rotulo ?? "Ajuste"}</span>
+                        <span className="font-semibold tabular-nums">
+                          {l.valor > 0 ? `+${l.valor}` : l.valor}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </CardBody>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}

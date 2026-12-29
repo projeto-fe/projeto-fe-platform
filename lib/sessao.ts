@@ -40,6 +40,16 @@ export const exigirPessoaLogada = cache(async function exigirPessoaLogada(): Pro
   // Sem perfil, ou desativado, a conta existe no autenticador mas não tem
   // acesso ao sistema. Encerra a sessão em vez de deixar numa tela vazia.
   if (!perfil || !perfil.ativo) {
+    // Família e adolescente não têm perfil: o lugar deles é o portal.
+    if (!perfil) {
+      const { data: conta } = await supabase
+        .from("contas_portal")
+        .select("ativo")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (conta?.ativo) redirect("/portal");
+    }
+
     await supabase.auth.signOut();
     redirect("/login?motivo=sem-acesso");
   }

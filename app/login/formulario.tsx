@@ -74,6 +74,13 @@ export function FormularioDeLogin({ proximo, aviso }: { proximo?: string; aviso?
       <Button type="submit" size="lg" loading={enviando} className="mt-1 w-full">
         {enviando ? "Entrando" : "Entrar"}
       </Button>
+
+      <p className="text-center text-sm text-ink-muted">
+        Tem de 6 a 17 anos e ainda não tem acesso?{" "}
+        <Link href="/cadastro" className="font-semibold text-ink underline underline-offset-2">
+          Quero me cadastrar
+        </Link>
+      </p>
     </form>
   );
 }

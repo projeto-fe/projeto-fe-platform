@@ -5,6 +5,7 @@ import {
   Network,
   ShieldCheck,
   CalendarDays,
+  UserCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,6 +18,8 @@ export type ItemDeNavegacao = {
   grupo: "operacao" | "administracao";
   /** Só administrador enxerga. */
   somenteAdmin?: boolean;
+  /** Só administração e coordenação enxergam. */
+  somenteGestao?: boolean;
   /** Aparece na barra inferior do celular (cabem cinco). */
   noCelular?: boolean;
   /** Só na barra do celular: no desktop o item vive no menu da conta. */
@@ -29,6 +32,7 @@ export const NAVEGACAO: ItemDeNavegacao[] = [
   { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Star, grupo: "operacao", noCelular: true },
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
   { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao", noCelular: true },
+  { href: "/acessos", rotulo: "Famílias e cadastros", rotuloCurto: "Famílias", icone: UserCheck, grupo: "administracao", somenteGestao: true },
   { href: "/pessoas", rotulo: "Pessoas e acessos", rotuloCurto: "Pessoas", icone: ShieldCheck, grupo: "administracao", somenteAdmin: true },
   // Conta saiu da barra do celular para abrir vaga ao calendário. No
   // celular, conta e saída agora vivem no avatar do topo (ver AppShell);

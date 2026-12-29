@@ -18,6 +18,8 @@ import { chavePublicaDoSupabase, urlDoSupabase } from "@/lib/ambiente";
 const ROTAS_PUBLICAS = [
   "/login",
   "/convite",
+  "/cadastro",
+  "/acesso",
   "/esqueci-senha",
   "/redefinir-senha",
   "/ranking",

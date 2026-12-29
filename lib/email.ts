@@ -109,6 +109,48 @@ export async function enviarRedefinicaoDeSenhaNoEmail({
   return { enviado: Boolean(data?.id) };
 }
 
+/**
+ * Link para família ou adolescente criar a senha. O texto não leva nome
+ * nenhum: parte deles vem do formulário público e não entra em HTML.
+ */
+export async function enviarAcessoDoPortalNoEmail({
+  para,
+  link,
+  expiraEm,
+}: {
+  para: string;
+  link: string;
+  expiraEm: Date;
+}): Promise<ResultadoDoEnvio> {
+  if (!envioConfigurado()) {
+    return { enviado: false, motivo: "envio de e-mail ainda não configurado" };
+  }
+
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const validade = expiraEm.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+
+  const { data, error } = await resend.emails.send(
+    {
+      from: process.env.EMAIL_REMETENTE!,
+      to: [para],
+      subject: "Seu acesso ao Projeto Fé",
+      text: [
+        "Seu acesso ao Instituto Projeto Fé foi liberado.",
+        "",
+        "Crie sua senha aqui:",
+        link,
+        "",
+        `O link vale até ${validade}.`,
+        "Não esperava este e-mail? É só ignorar.",
+      ].join("\n"),
+    },
+    { idempotencyKey: `portal/${para}/${expiraEm.getTime()}` },
+  );
+
+  if (error) return { enviado: false, motivo: error.message };
+  return { enviado: Boolean(data?.id) };
+}
+
 function montarHtmlDaRedefinicao({ link }: { link: string }) {
   return `<!doctype html>
 <html lang="pt-BR">

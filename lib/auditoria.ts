@@ -1,7 +1,8 @@
 import { criarClienteAdministrativo } from "@/lib/supabase/server";
 
 type Registro = {
-  atorId: string;
+  /** Nulo quando quem agiu não é da equipe. */
+  atorId: string | null;
   acao: string;
   entidade: string;
   entidadeId?: string;
