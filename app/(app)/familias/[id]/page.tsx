@@ -11,9 +11,9 @@ import { idadeEm } from "@/lib/cadastro";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
-import { excluirFamilia, retirarCrianca, retirarMembro } from "../actions";
+import { excluirAjuda, excluirFamilia, retirarCrianca, retirarMembro } from "../actions";
 import { ListaDeCompras, type Compra } from "../compras";
-import { DialogoDeCompra, DialogoDeCriancas, DialogoDeFamilia, DialogoDeMembro } from "../dialogos";
+import { DialogoDeAjuda, DialogoDeCompra, DialogoDeCriancas, DialogoDeFamilia, DialogoDeMembro } from "../dialogos";
 
 export const metadata: Metadata = { title: "Família" };
 
@@ -23,7 +23,7 @@ export default async function Familia({ params }: { params: Promise<{ id: string
 
   const { id } = await params;
   const supabase = await criarClienteDoServidor();
-  const [familia, vinculos, membros, saldo, compras, produtos, todas] = await Promise.all([
+  const [familia, vinculos, membros, saldo, compras, produtos, todas, ajudas] = await Promise.all([
     supabase.from("familias").select("id, nome, observacao").eq("id", id).maybeSingle(),
     supabase.from("familia_criancas").select("familia_id, crianca_id"),
     supabase.from("familia_membros").select("id, nome, parentesco, data_nascimento, telefone").eq("familia_id", id).order("nome"),
@@ -31,6 +31,7 @@ export default async function Familia({ params }: { params: Promise<{ id: string
     supabase.from("compras").select("id, total, registrado_em, itens:compra_itens(nome, quantidade)").eq("familia_id", id).order("registrado_em", { ascending: false }),
     supabase.from("produtos").select("id, nome, preco, estoque").eq("ativo", true).gt("estoque", 0).order("nome"),
     supabase.from("criancas").select("id, nome_completo, data_nascimento, ativo").order("nome_completo"),
+    supabase.from("familia_ajudas").select("id, descricao, data, moedas").eq("familia_id", id).order("data", { ascending: false }),
   ]);
   if (!familia.data) notFound();
 
@@ -60,6 +61,37 @@ export default async function Familia({ params }: { params: Promise<{ id: string
             </CardBody>
           ) : (
             <ListaDeCompras compras={compras.data as Compra[]} />
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Ajuda no projeto</CardTitle>
+            <DialogoDeAjuda familiaId={id} hoje={new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(hoje)} />
+          </CardHeader>
+          {(ajudas.data ?? []).length === 0 ? (
+            <CardBody>
+              <p className="text-sm text-ink-muted">Nenhuma ajuda registrada.</p>
+            </CardBody>
+          ) : (
+            <Lista>
+              {(ajudas.data ?? []).map((a) => (
+                <Linha key={a.id}>
+                  <LinhaTexto principal={a.descricao} secundario={a.data.split("-").reverse().join("/")} />
+                  <span className="ml-auto font-semibold tabular-nums">+{a.moedas} moedas</span>
+                  <Confirmacao
+                    titulo="Excluir esta ajuda?"
+                    descricao="As moedas dela saem do saldo da família."
+                    rotuloConfirmar="Excluir"
+                    perigoso
+                    acao={excluirAjuda}
+                    campos={{ id: a.id }}
+                  >
+                    <Button variant="ghost" size="sm">Excluir</Button>
+                  </Confirmacao>
+                </Linha>
+              ))}
+            </Lista>
           )}
         </Card>
 

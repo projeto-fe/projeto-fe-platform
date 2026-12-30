@@ -8,11 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EstadoVazio } from "@/components/ui/estado-vazio";
 import { SITUACOES_DE_IMAGEM, type SituacaoDeImagem } from "@/lib/imagem";
+import { formatarNota } from "@/lib/notas";
+import { porBimestre, rotuloDaSaida, type LinhaDeNota } from "@/lib/portal";
 import { rotuloDaRecorrencia } from "@/lib/recorrencia";
 import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
 import { desistirDaInscricao, lerAviso, pedirInscricao } from "./actions";
+import { EnvioDeAutorizacao } from "./autorizacao";
 
 export const metadata: Metadata = { title: "Meu acompanhamento", robots: { index: false } };
 
@@ -53,6 +56,17 @@ const SITUACOES_DE_INSCRICAO = {
   lotada: "Sem vagas",
 };
 
+type Acampamento = {
+  acampamento_id: string;
+  nome: string;
+  local: string | null;
+  inicio: string;
+  fim: string;
+  autorizacao: string | null;
+};
+
+const dia = (iso: string) => iso.split("-").reverse().join("/");
+
 type Aviso = { aviso_id: string; titulo: string; texto: string; criado_em: string; lido: boolean };
 
 export default async function Portal() {
@@ -65,12 +79,15 @@ export default async function Portal() {
   const criancas = await Promise.all(
     ((data ?? []) as Crianca[]).map(async (crianca) => {
       const alvo = { p_crianca: crianca.crianca_id };
-      const [extrato, atividades, imagem, moedas, inscricoes] = await Promise.all([
+      const [extrato, atividades, imagem, moedas, inscricoes, envio, boletins, acampamentos] = await Promise.all([
         supabase.rpc("portal_extrato", alvo),
         supabase.rpc("portal_atividades", alvo),
         supabase.rpc("portal_uso_de_imagem", alvo),
         supabase.rpc("portal_moedas", alvo),
         supabase.rpc("portal_inscricoes", alvo),
+        supabase.rpc("portal_envio_de_autorizacao", alvo),
+        supabase.rpc("portal_boletins", alvo),
+        supabase.rpc("portal_acampamentos", alvo),
       ]);
       return {
         ...crianca,
@@ -80,6 +97,10 @@ export default async function Portal() {
         extrato: (extrato.data ?? []) as Lancamento[],
         atividades: (atividades.data ?? []) as Atividade[],
         inscricoes: (inscricoes.data ?? []) as Inscricao[],
+        // vazio para quem não é o responsável
+        envio: ((envio.data ?? []) as { status: string | null; motivo: string | null }[])[0],
+        bimestres: porBimestre((boletins.data ?? []) as LinhaDeNota[]),
+        acampamentos: (acampamentos.data ?? []) as Acampamento[],
       };
     }),
   );
@@ -153,12 +174,26 @@ export default async function Portal() {
                   <span className="tabular-nums">{crianca.moedas}</span>
                 </p>
               ) : null}
-              <p className="text-sm">
-                <span className="font-semibold">Uso de imagem:</span>{" "}
-                <span className="text-ink-muted">
-                  {SITUACOES_DE_IMAGEM[crianca.imagem ?? "sem_registro"].rotulo}
-                </span>
-              </p>
+              <section className="flex flex-col gap-2">
+                <p className="text-sm">
+                  <span className="font-semibold">Uso de imagem:</span>{" "}
+                  <span className="text-ink-muted">
+                    {SITUACOES_DE_IMAGEM[crianca.imagem ?? "sem_registro"].rotulo}
+                  </span>
+                </p>
+                {!crianca.envio || crianca.imagem === "autorizada" ? null : crianca.envio.status === "pendente" ? (
+                  <p className="text-sm text-ink-muted">Termo enviado. Aguardando a coordenação conferir.</p>
+                ) : (
+                  <>
+                    {crianca.envio.status === "recusado" ? (
+                      <p className="text-sm text-negative-strong">
+                        O último envio não foi aceito{crianca.envio.motivo ? `: ${crianca.envio.motivo}` : "."}
+                      </p>
+                    ) : null}
+                    <EnvioDeAutorizacao criancaId={crianca.crianca_id} nome={conta.nome} />
+                  </>
+                )}
+              </section>
               <section className="flex flex-col gap-1.5">
                 <h3 className="text-sm font-semibold">Atividades</h3>
                 {crianca.atividades.length === 0 ? (
@@ -211,6 +246,46 @@ export default async function Portal() {
                       </li>
                     ))}
                   </ul>
+                </section>
+              ) : null}
+
+              {crianca.acampamentos.length > 0 ? (
+                <section className="flex flex-col gap-1.5">
+                  <h3 className="text-sm font-semibold">Acampamentos</h3>
+                  <ul className="flex flex-col gap-1.5 text-sm">
+                    {crianca.acampamentos.map((a) => (
+                      <li key={a.acampamento_id}>
+                        <span className="block font-semibold">{a.nome}</span>
+                        <span className="block text-ink-muted">
+                          {[
+                            a.inicio === a.fim ? dia(a.inicio) : `${dia(a.inicio)} a ${dia(a.fim)}`,
+                            a.local,
+                            rotuloDaSaida(a.autorizacao),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {crianca.bimestres.length > 0 ? (
+                <section className="flex flex-col gap-1.5">
+                  <h3 className="text-sm font-semibold">Notas da escola</h3>
+                  {crianca.bimestres.map((b) => (
+                    <div key={b.titulo} className="text-sm">
+                      <p className="text-ink-muted">{b.titulo}</p>
+                      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                        {b.notas.map((n) => (
+                          <li key={n.materia}>
+                            {n.materia} <span className="font-semibold tabular-nums">{formatarNota(n.nota)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </section>
               ) : null}
 

@@ -6,6 +6,7 @@ import { carregarFrequenciaDaCrianca } from "@/lib/calendario-dados";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
 import { dadosDaCrianca } from "../dados";
+import { EnvioParaConferir } from "../envio-de-autorizacao";
 import { FormularioDaCrianca } from "../formulario";
 
 /**
@@ -33,9 +34,17 @@ export async function generateMetadata({
 
 export default async function EditarCrianca({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ valores, atividades, podeVerSensiveis }, frequencia] = await Promise.all([
+  const supabase = await criarClienteDoServidor();
+  const [{ valores, atividades, podeVerSensiveis }, frequencia, envio] = await Promise.all([
     dadosDaCrianca(id),
     carregarFrequenciaDaCrianca(id),
+    // quem não é da coordenação não recebe linha nenhuma
+    supabase
+      .from("envios_de_autorizacao")
+      .select("id, responsavel_nome, arquivo, enviado_em")
+      .eq("crianca_id", id)
+      .eq("status", "pendente")
+      .maybeSingle(),
   ]);
 
   return (
@@ -50,6 +59,7 @@ export default async function EditarCrianca({ params }: { params: Promise<{ id: 
         }`}
       />
       <CorpoDaPagina>
+        {envio.data ? <EnvioParaConferir envio={envio.data} /> : null}
         <FormularioDaCrianca
           valores={valores}
           atividades={atividades}

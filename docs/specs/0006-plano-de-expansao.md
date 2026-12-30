@@ -2,7 +2,8 @@
 
 - Status: fase 0, acessos da fase 1 e uso de imagem (fase 2, enviado pela equipe) implementados;
   acampamentos (fase 3) com inscrição, autorização e conferência por criança; famílias, moedas e
-  mercadinho (fase 6) implementados; envio de documento pela família pendente
+  mercadinho (fase 6) implementados; a família envia a autorização de imagem pelo portal e vê notas e
+  acampamentos
 - Data: 2026-12-29
 
 ## O que foi pedido
@@ -76,7 +77,8 @@ na tela pública.
 - **Acampamentos**: `acampamentos` (nome, local, datas, vagas, custo), `acampamento_participantes` e
   `acampamento_checklist` (itens definidos por acampamento, marcados por criança).
   Feito: `acampamentos`, `acampamento_participantes`, `acampamento_itens` e `acampamento_marcas`.
-  A autorização é um tipo a mais em `documentos_crianca`. A família ainda não a vê no portal.
+  A autorização é um tipo a mais em `documentos_crianca`. A família vê no portal o acampamento e a
+  situação da saída.
 - **Boletim**: `notas_escolares` (criança, ano, bimestre, matéria, nota em décimos inteiros) e a foto
   do boletim.
   Feito: `boletins` (um por criança, ano e bimestre, com a foto) e `notas_escolares`, dentro do
@@ -86,7 +88,8 @@ na tela pública.
   Mercadinho: `itens` com preço e estoque, e registro de compra.
   Feito: 1 ponto = 1 moeda, saldo por família calculado dos pontos menos as compras (pode ficar
   negativo), `familias`, `familia_membros`, `familia_criancas`, `produtos`, `compras` e
-  `compra_itens`. Ajuda da família como fonte de moeda ainda não existe.
+  `compra_itens`. Ajuda da família soma moedas (`familia_ajudas`), em quantidade que a coordenação
+  informa em cada registro.
 - **Avisos**: `avisos` com público escolhido e leitura por pessoa. Primeiro a caixa de avisos no
   portal; depois notificação push no celular (no iPhone, só com o portal instalado na tela inicial).
   Feito: `avisos` e `avisos_lidos`, caixa da equipe em `/avisos` e no portal, e notificação no

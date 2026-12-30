@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { notFound } from "next/navigation";
 
@@ -25,7 +26,7 @@ export default async function Acessos() {
   if (!pessoa.isAdmin && !pessoa.coordenaAlgumaArea) notFound();
 
   const supabase = await criarClienteDoServidor();
-  const [pedidos, contas, criancas, convites] = await Promise.all([
+  const [pedidos, contas, criancas, convites, envios] = await Promise.all([
     supabase
       .from("pedidos_de_cadastro")
       .select("id, nome_completo, data_nascimento, email, responsavel_nome, responsavel_telefone")
@@ -45,6 +46,11 @@ export default async function Acessos() {
       .select("id, nome, email, expira_em")
       .is("aceito_em", null)
       .order("criado_em", { ascending: false }),
+    supabase
+      .from("envios_de_autorizacao")
+      .select("id, crianca_id, responsavel_nome")
+      .eq("status", "pendente")
+      .order("enviado_em"),
   ]);
 
   const opcoes = (criancas.data ?? []).map((c) => ({
@@ -107,6 +113,26 @@ export default async function Acessos() {
             ))
           )}
         </section>
+
+        {(envios.data ?? []).length > 0 ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex-1">Autorizações de imagem para conferir</CardTitle>
+            </CardHeader>
+            <ul>
+              {(envios.data ?? []).map((e) => (
+                <li key={e.id} className="border-t border-line">
+                  <Link href={`/criancas/${e.crianca_id}`} className="flex flex-col px-5 py-3">
+                    <span className="text-sm font-semibold">
+                      {(criancas.data ?? []).find((c) => c.id === e.crianca_id)?.nome_completo ?? "Cadastro inativo"}
+                    </span>
+                    <span className="text-xs text-ink-muted">Enviada por {e.responsavel_nome}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader>

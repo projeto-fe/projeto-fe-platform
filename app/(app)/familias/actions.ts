@@ -170,3 +170,36 @@ export async function cancelarCompra(dados: FormData) {
   await registrarAuditoria({ atorId: quem.pessoa.id, acao: "cancelou compra", entidade: "compras", entidadeId: alvo });
   atualizar();
 }
+
+const ajuda = z.object({
+  familia_id: id,
+  descricao: z.string().trim().min(1, "Diga como a família ajudou.").max(160),
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  moedas: z.coerce
+    .number({ error: "Informe as moedas." })
+    .int("Moedas sem vírgula.")
+    .min(1, "Informe as moedas.")
+    .max(10000, "Confira a quantidade de moedas."),
+});
+
+export async function registrarAjuda(_: Estado, dados: FormData): Promise<Estado> {
+  const quem = await entrar();
+  if (!quem.gestao) return { erro: SO_COORDENACAO };
+  const analise = ajuda.safeParse(Object.fromEntries(dados.entries()));
+  if (!analise.success) return erroDe(analise.error);
+
+  const { error } = await quem.supabase.from("familia_ajudas").insert(analise.data);
+  if (error) return { erro: "Não foi possível registrar a ajuda." };
+  atualizar();
+  return { sucesso: "Ajuda registrada." };
+}
+
+export async function excluirAjuda(dados: FormData) {
+  const quem = await entrar();
+  if (!quem.gestao) throw new Error(SO_COORDENACAO);
+  const alvo = String(dados.get("id"));
+  const { error } = await quem.supabase.from("familia_ajudas").delete().eq("id", alvo);
+  if (error) throw new Error(error.message);
+  await registrarAuditoria({ atorId: quem.pessoa.id, acao: "excluiu ajuda de família", entidade: "familia_ajudas", entidadeId: alvo });
+  atualizar();
+}
