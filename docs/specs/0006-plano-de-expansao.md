@@ -89,8 +89,9 @@ na tela pública.
   `compra_itens`. Ajuda da família como fonte de moeda ainda não existe.
 - **Avisos**: `avisos` com público escolhido e leitura por pessoa. Primeiro a caixa de avisos no
   portal; depois notificação push no celular (no iPhone, só com o portal instalado na tela inicial).
-  Feito: `avisos` e `avisos_lidos`, caixa da equipe em `/avisos` e no portal. Notificação no celular
-  pendente.
+  Feito: `avisos` e `avisos_lidos`, caixa da equipe em `/avisos` e no portal, e notificação no
+  aparelho (Web Push). Ela vai sem conteúdo e avisa: aviso publicado (o público dele), pedido de
+  inscrição (coordenação) e inscrição decidida (quem acompanha a criança).
 
 ## Financeiro, a partir do Pilar
 

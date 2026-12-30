@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { registrarAuditoria } from "@/lib/auditoria";
+import { notificar } from "@/lib/push-dados";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
@@ -61,6 +62,7 @@ export async function decidirInscricao(dados: FormData) {
   const supabase = await criarClienteDoServidor();
   const { error } = await supabase.rpc("decidir_inscricao", { p_pedido: pedido, p_aprovar: aprovar });
   if (error) throw new Error(error.message);
+  notificar("push_destinos_da_decisao", { p_pedido: pedido });
   await registrarAuditoria({
     atorId: pessoa.id,
     acao: aprovar ? "aprovou inscrição em atividade" : "recusou inscrição em atividade",

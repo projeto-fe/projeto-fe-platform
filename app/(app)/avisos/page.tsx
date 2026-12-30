@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bell } from "lucide-react";
 
+import { AtivarNotificacoes } from "@/components/notificacoes/ativar";
 import { CabecalhoDaPagina, CorpoDaPagina } from "@/components/shell/cabecalho-da-pagina";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
@@ -36,6 +37,7 @@ export default async function Avisos() {
     <>
       <CabecalhoDaPagina titulo="Avisos" acao={gestao ? <NovoAviso /> : undefined} />
       <CorpoDaPagina>
+        <AtivarNotificacoes />
         {avisos.data.length === 0 ? (
           <Card>
             <EstadoVazio icone={Bell} titulo="Nenhum aviso" />

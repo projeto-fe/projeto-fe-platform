@@ -82,6 +82,8 @@ Variáveis necessárias em produção (ver `.env.example`):
 | `RESEND_API_KEY` | envio dos convites |
 | `EMAIL_REMETENTE` | remetente, de um domínio verificado no Resend |
 | `NEXT_PUBLIC_URL_DO_PORTAL` | monta o link do convite; em produção, `https://app.projetofe.org` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | notificação no celular; gerada por `node scripts/gerar-chaves-de-notificacao.mjs` |
+| `VAPID_PRIVATE_KEY` | par da anterior, sensível |
 
 Sem `RESEND_API_KEY` o sistema continua de pé: o convite é criado e a tela avisa que o e-mail
 não saiu. Sem `SUPABASE_SERVICE_ROLE_KEY` o build falha de propósito, porque a página pública

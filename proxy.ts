@@ -82,6 +82,6 @@ export const config = {
   // Sem matcher, o proxy rodaria também em CSS, imagem e fonte, e a regra de
   // autenticação bloquearia o carregamento desses arquivos.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
   ],
 };

@@ -14,7 +14,7 @@ import { criarClienteDoServidor } from "@/lib/supabase/server";
 import { carregarOpcoes } from "../dados";
 import { PaginaDoFinanceiro } from "../pecas";
 import { excluirExtrato } from "./actions";
-import { resumoDoMes } from "./dados";
+import { resumoDoMes, totaisPorCentro } from "./dados";
 import { EnviarExtrato } from "./envio";
 import { Exportar } from "./exportar";
 import { MAXIMO_DE_MESES } from "./tipos";
@@ -28,7 +28,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const inicio = `${mes}-01`;
   const supabase = await criarClienteDoServidor();
 
-  const [{ contas, todasAsContas }, extratos, { opcoes }] = await Promise.all([
+  const [{ contas, todasAsContas }, extratos, { opcoes }, centros] = await Promise.all([
     resumoDoMes(supabase, inicio),
     supabase
       .from("fin_extratos_bancarios")
@@ -37,6 +37,8 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
       .is("excluido_em", null)
       .order("enviado_em"),
     carregarOpcoes(),
+    // sem a migração do rateio aplicada, o cartão dos centros só não aparece
+    totaisPorCentro(supabase, inicio, somarMeses(inicio, 1)).catch(() => []),
   ]);
   if (extratos.error) throw new Error("Não foi possível carregar os extratos.");
 
@@ -84,6 +86,23 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           </Link>
         </Button>
       </div>
+
+      {centros.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Por centro de custo</CardTitle>
+          </CardHeader>
+          <Lista className="border-t border-line">
+            {centros.map((c) => (
+              <Linha key={c.centro} className="flex-wrap py-3">
+                <LinhaTexto principal={c.centro} />
+                {c.receita ? <span className="text-sm font-semibold text-positive-strong tabular-nums">+ {formatarValor(c.receita)}</span> : null}
+                {c.despesa ? <span className="text-sm font-semibold tabular-nums">− {formatarValor(c.despesa)}</span> : null}
+              </Linha>
+            ))}
+          </Lista>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

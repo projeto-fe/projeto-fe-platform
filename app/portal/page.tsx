@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LogOut, Users } from "lucide-react";
 
 import { sair } from "@/app/(app)/conta/actions";
+import { AtivarNotificacoes } from "@/components/notificacoes/ativar";
 import { Logo } from "@/components/marca/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
@@ -95,6 +96,8 @@ export default async function Portal() {
       </header>
 
       <h1 className="font-display text-2xl font-semibold tracking-tight">Olá, {conta.nome}</h1>
+
+      <AtivarNotificacoes />
 
       {avisos.length > 0 ? (
         <Card>

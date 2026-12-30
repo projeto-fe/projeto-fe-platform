@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { notificar } from "@/lib/push-dados";
 import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
@@ -26,6 +27,7 @@ async function mudarInscricao(funcao: "portal_pedir_inscricao" | "portal_desisti
 
 export async function pedirInscricao(dados: FormData) {
   await mudarInscricao("portal_pedir_inscricao", dados);
+  notificar("push_destinos_do_pedido", { p_atividade: String(dados.get("atividade")) });
 }
 
 export async function desistirDaInscricao(dados: FormData) {

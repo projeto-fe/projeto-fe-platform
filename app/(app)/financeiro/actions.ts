@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { registrarAuditoria } from "@/lib/auditoria";
+import { colunasDoCentro, FORMATO_DO_CENTRO, repartirNaProporcao } from "@/lib/centros";
 import { dividirEmParcelas, lerValor, somarMeses } from "@/lib/financeiro";
 import { podeVerFinanceiro } from "@/lib/sessao-do-financeiro";
 import { exigirPessoaLogada } from "@/lib/sessao";
@@ -61,7 +62,8 @@ const lancamento = z.object({
   pago: z.preprocess((v) => v === "sim", z.boolean()),
   parceiro_id: opcional,
   verba_id: opcional,
-  area_id: opcional,
+  /** "area:<id>", "acampamento:<id>", "campanha:<id>" ou "rateio", que fica como está */
+  centro: z.preprocess(vazio, z.union([z.literal("rateio"), z.string().regex(FORMATO_DO_CENTRO)]).nullable()),
   modo: z.enum(["unico", "parcelado", "repetir"]).default("unico"),
   vezes: z.coerce.number().int().min(1).max(60).default(1),
 });
@@ -89,7 +91,7 @@ export async function salvarLancamento(_: Estado, dados: FormData): Promise<Esta
     cartao_id: cartaoId,
     parceiro_id: v.parceiro_id,
     verba_id: v.verba_id,
-    area_id: v.area_id,
+    ...(v.centro === "rateio" ? {} : colunasDoCentro(v.centro)),
   };
 
   if (v.id) {
@@ -185,6 +187,7 @@ const CADASTROS = {
     limite: dinheiroOpcional,
   }),
   fin_categorias: z.object({ nome, tipo: z.enum(["receita", "despesa"]) }),
+  fin_campanhas: z.object({ nome }),
   fin_parceiros: z.object({ nome, tipo: z.enum(["fornecedor", "doador"]), contato: texto(160) }),
   fin_verbas: z.object({
     nome,
@@ -295,4 +298,66 @@ export async function desfazerPagamento(dados: FormData) {
     .eq("fatura_mes", String(dados.get("mes")));
   if (error) throw new Error(error.message);
   await concluir(quem.pessoa.id, "desfez pagamento de fatura", "fin_cartoes", cartao);
+}
+
+const parte = z.object({
+  centro: z.preprocess(vazio, z.string().regex(FORMATO_DO_CENTRO).nullable()),
+  valor: positivo,
+});
+
+export async function ratear(_: Estado, dados: FormData): Promise<Estado> {
+  const quem = await entrar();
+  if (!quem) return { erro: SEM_ACESSO };
+  const id = z.string().uuid().safeParse(dados.get("id"));
+  const valoresEnviados = dados.getAll("valor");
+  const analise = z
+    .array(parte)
+    .min(1)
+    .max(20)
+    .safeParse(dados.getAll("centro").map((centro, i) => ({ centro, valor: valoresEnviados[i] })));
+  if (!id.success || !analise.success) {
+    return { erro: analise.error?.issues[0]?.message ?? "Confira as partes." };
+  }
+  const partes = analise.data;
+
+  const atual = await quem.supabase
+    .from("fin_lancamentos")
+    .select("id, valor, grupo_id, parcela")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (!atual.data) return { erro: "Lançamento não encontrado." };
+  if (partes.reduce((s, p) => s + p.valor, 0) !== atual.data.valor) {
+    return { erro: "A soma das partes precisa ser igual ao valor do lançamento." };
+  }
+
+  let alvos = [{ id: atual.data.id as string, valor: atual.data.valor as number }];
+  if (dados.get("proximas") === "sim" && atual.data.grupo_id) {
+    const proximas = await quem.supabase
+      .from("fin_lancamentos")
+      .select("id, valor")
+      .eq("grupo_id", atual.data.grupo_id)
+      .gt("parcela", atual.data.parcela)
+      .is("excluido_em", null);
+    if (proximas.error) return { erro: "Não foi possível ratear." };
+    alvos = [...alvos, ...proximas.data];
+  }
+
+  const ids = alvos.map((l) => l.id);
+  // uma parte só não é rateio: o centro volta para o próprio lançamento
+  const unico = partes.length === 1;
+  const linhas = unico
+    ? []
+    : alvos.flatMap((l) => {
+        const valores = repartirNaProporcao(partes.map((p) => p.valor), l.valor);
+        return partes.map((p, i) => ({ lancamento_id: l.id, ...colunasDoCentro(p.centro), valor: valores[i] }));
+      });
+
+  const { error } = await quem.supabase.rpc("fin_ratear", { p_lancamentos: ids, p_partes: linhas });
+  if (error) return { erro: "Não foi possível ratear. Confira os valores." };
+  if (unico) {
+    const volta = await quem.supabase.from("fin_lancamentos").update(colunasDoCentro(partes[0].centro)).in("id", ids);
+    if (volta.error) return { erro: "Não foi possível salvar o centro de custo." };
+  }
+  await concluir(quem.pessoa.id, "rateou lançamento", "fin_lancamentos", id.data);
+  return { sucesso: unico ? "Rateio desfeito." : "Rateio salvo." };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, PencilLine, Plus } from "lucide-react";
+import { FileUp, PencilLine, Plus, Sheet } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -28,6 +28,11 @@ export function NovoLancamento({ opcoes }: { opcoes: OpcoesDoLancamento }) {
           <MenuItem asChild>
             <Link href="/financeiro/lancamentos/importar">
               <FileUp aria-hidden /> Via extrato bancário
+            </Link>
+          </MenuItem>
+          <MenuItem asChild>
+            <Link href="/financeiro/lancamentos/planilha">
+              <Sheet aria-hidden /> Planilha de outro sistema
             </Link>
           </MenuItem>
         </MenuConteudo>

@@ -8,14 +8,16 @@ import { Card } from "@/components/ui/card";
 import { Confirmacao } from "@/components/ui/confirmacao";
 import { EstadoVazio } from "@/components/ui/estado-vazio";
 import { Linha, LinhaTexto, Lista } from "@/components/ui/lista";
+import { chaveDoCentro, type ColunasDoCentro } from "@/lib/centros";
 import { dataCurta, formatarValor, mesValido, nomeDoMes, somarMeses } from "@/lib/financeiro";
 import { exigirFinanceiro } from "@/lib/sessao-do-financeiro";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
 import { excluirLancamento } from "../actions";
 import { carregarOpcoes } from "../dados";
-import { DialogoDeLancamento, DialogoDeQuitacao } from "../dialogos";
+import { DialogoDeLancamento, DialogoDeQuitacao, DialogoDeRateio } from "../dialogos";
 import { PaginaDoFinanceiro } from "../pecas";
+import { Comprovantes } from "./comprovantes";
 import { NovoLancamento } from "./novo";
 
 export const metadata: Metadata = { title: "Lançamentos" };
@@ -38,6 +40,14 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   ]);
   if (error) throw new Error("Não foi possível carregar os lançamentos.");
   const linhas = data ?? [];
+  const ids = linhas.map((l) => l.id);
+  // sem a migração dos anexos aplicada, estas consultas falham e a lista segue sem eles
+  const [rateios, comprovantes] = await Promise.all([
+    supabase.from("fin_rateios").select("lancamento_id, area_id, acampamento_id, campanha_id, valor").in("lancamento_id", ids),
+    supabase.from("fin_comprovantes").select("id, lancamento_id, nome_arquivo").in("lancamento_id", ids).is("excluido_em", null).order("enviado_em"),
+  ]);
+  const nomeDoCentro = (c: ColunasDoCentro) =>
+    nomes.get(c.area_id ?? c.acampamento_id ?? c.campanha_id ?? "");
 
   const novo = <NovoLancamento opcoes={opcoes} />;
   const mesVizinho = (passo: number) => `/financeiro/lancamentos?mes=${somarMeses(inicio, passo).slice(0, 7)}`;
@@ -66,6 +76,8 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
             {linhas.map((l) => {
               const receita = l.tipo === "receita";
               const origem = l.cartao_id ? `cartao:${l.cartao_id}` : l.conta_id ? `conta:${l.conta_id}` : "";
+              const partes = (rateios.data ?? []).filter((r) => r.lancamento_id === l.id);
+              const centro = chaveDoCentro(l);
               return (
                 <Linha key={l.id} className="flex-wrap py-3">
                   <LinhaTexto
@@ -76,7 +88,9 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
                       nomes.get(l.categoria_id),
                       nomes.get(l.cartao_id ?? l.conta_id),
                       nomes.get(l.verba_id),
-                      nomes.get(l.area_id),
+                      partes.length
+                        ? `rateado em ${partes.length} centros`
+                        : nomeDoCentro(l),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -103,6 +117,30 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
                         }
                       />
                     ) : null}
+                    {comprovantes.error ? null : (
+                      <Comprovantes
+                        lancamentoId={l.id}
+                        descricao={l.descricao}
+                        arquivos={(comprovantes.data ?? []).filter((c) => c.lancamento_id === l.id)}
+                      />
+                    )}
+                    {rateios.error ? null : (
+                      <DialogoDeRateio
+                        id={l.id}
+                        descricao={l.descricao}
+                        total={l.valor}
+                        centros={opcoes.centros}
+                        temProximas={Boolean(l.grupo_id) && l.parcela < l.parcelas}
+                        inicial={
+                          partes.length
+                            ? partes.map((p) => ({ centro: chaveDoCentro(p), valor: (p.valor / 100).toFixed(2).replace(".", ",") }))
+                            : [
+                                { centro, valor: (l.valor / 100).toFixed(2).replace(".", ",") },
+                                { centro: "", valor: "" },
+                              ]
+                        }
+                      />
+                    )}
                     <DialogoDeLancamento
                       opcoes={opcoes}
                       valores={{
@@ -116,7 +154,8 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
                         pago: Boolean(l.pago_em),
                         parceiro_id: l.parceiro_id ?? "",
                         verba_id: l.verba_id ?? "",
-                        area_id: l.area_id ?? "",
+                        centro,
+                        rateado: partes.length > 0,
                       }}
                       gatilho={
                         <Button variant="ghost" size="icon" aria-label="Editar">
