@@ -15,6 +15,9 @@ if (!url || !chave || !destino) {
   process.exit(1);
 }
 
+/** Mensagem nossa, sem nome de arquivo nem endereço: pode ir para o log. */
+class ErroDoStorage extends Error {}
+
 async function pedir(caminho, corpo) {
   const resposta = await fetch(`${url}/storage/v1/${caminho}`, {
     method: corpo ? "POST" : "GET",
@@ -22,7 +25,10 @@ async function pedir(caminho, corpo) {
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
   // o caminho pode conter nome de pessoa: não vai para o log
-  if (!resposta.ok) throw new Error(`O Storage respondeu ${resposta.status}.`);
+  if (!resposta.ok) {
+    const etapa = caminho === "bucket" ? "lista de buckets" : caminho.startsWith("object/list/") ? "listagem de arquivos" : "download";
+    throw new ErroDoStorage(`o Storage respondeu ${resposta.status} (${etapa})`);
+  }
   return resposta;
 }
 
@@ -46,7 +52,7 @@ try {
     await mkdir(raiz, { recursive: true });
     for await (const caminho of listar(id)) {
       const arquivo = join(raiz, caminho);
-      if (!arquivo.startsWith(raiz + sep)) throw new Error("Caminho de arquivo inválido no Storage.");
+      if (!arquivo.startsWith(raiz + sep)) throw new ErroDoStorage("há um caminho de arquivo inválido");
       const conteudo = await pedir(`object/${id}/${caminho.split("/").map(encodeURIComponent).join("/")}`);
       await mkdir(dirname(arquivo), { recursive: true });
       await writeFile(arquivo, Buffer.from(await conteudo.arrayBuffer()));
@@ -56,6 +62,7 @@ try {
   console.log(`${total} arquivo(s) copiado(s).`);
 } catch (erro) {
   // o log do CI é público e o erro de disco traz o caminho, que pode ter nome de pessoa
-  console.error(`Não foi possível copiar os arquivos (${erro.code ?? "erro no Storage"}).`);
+  const motivo = erro instanceof ErroDoStorage ? erro.message : (erro.cause?.code ?? erro.code ?? erro.name);
+  console.error(`Não foi possível copiar os arquivos (${motivo}).`);
   process.exit(1);
 }
