@@ -31,14 +31,22 @@ Feita depois: `vinculos_da_equipe` marca voluntário ou remunerado, `fin_colabor
 salário (com ou sem acesso ao sistema) e `fin_gerar_folha` lança uma despesa por pessoa e por mês,
 sem repetir. Sem encargos, férias ou décimo terceiro calculados.
 
-## Contador
+## Relatórios
 
-Feito depois: aba com o mês escolhido (abre no mês anterior), onde se guarda o extrato do banco por
-conta (OFX, PDF, CSV, TXT, XLS ou XLSX, até 4 MB) e se baixam duas planilhas: os lançamentos e o
-resumo por conta e categoria. O resumo conta pelo dia em que o dinheiro se mexeu, para conferir com o
-extrato. O arquivo do banco é guardado como veio; o sistema não lê o conteúdo dele.
+Aba onde se escolhe o relatório (lançamentos, resumo por conta e categoria, prestação de contas por
+verba, por fornecedor e doador, folha) e o período, de até 24 meses, e se baixa em planilha. Os
+lançamentos aceitam filtro por tipo, conta, categoria e verba. Abaixo ficam os extratos do banco
+guardados por conta e mês.
+
+## Lançar via extrato
+
+Em Novo lançamento, "Via extrato bancário": lê OFX ou CSV (até 500 linhas), mostra cada movimentação
+para conferir a categoria e lança todas de uma vez, como pagas na data do extrato. O que já está no
+sistema não entra de novo: linha já importada é recusada pelo banco; lançamento em aberto de mesmo
+valor recebe a baixa; o que parece já registrado (pago, transferência ou fatura) vem desmarcado. O
+arquivo fica guardado em Relatórios. PDF não é lido.
 
 ## O que ficou para depois
 
-Importar os lançamentos do extrato e conciliar, importação de planilha, anexar comprovante, rateio de
-um lançamento entre várias áreas e campanhas ou acampamentos como centro de custo.
+Importação de planilha de outro sistema, anexar comprovante, rateio de um lançamento entre várias
+áreas e campanhas ou acampamentos como centro de custo.

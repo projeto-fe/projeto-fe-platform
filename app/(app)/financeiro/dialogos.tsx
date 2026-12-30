@@ -121,13 +121,23 @@ export function DialogoDeLancamento({
   gatilho,
   valores,
   opcoes,
+  aberto,
+  aoMudar,
 }: {
-  gatilho: React.ReactNode;
+  gatilho?: React.ReactNode;
   valores?: ValoresDoLancamento;
   opcoes: OpcoesDoLancamento;
+  aberto?: boolean;
+  aoMudar?: (aberto: boolean) => void;
 }) {
   return (
-    <DialogoDeFormulario gatilho={gatilho} titulo={valores ? "Editar lançamento" : "Novo lançamento"} acao={salvarLancamento}>
+    <DialogoDeFormulario
+      gatilho={gatilho}
+      titulo={valores ? "Editar lançamento" : "Novo lançamento"}
+      acao={salvarLancamento}
+      aberto={aberto}
+      aoMudar={aoMudar}
+    >
       <CamposDoLancamento valores={valores} opcoes={opcoes} />
     </DialogoDeFormulario>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Pencil, Receipt, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { excluirLancamento } from "../actions";
 import { carregarOpcoes } from "../dados";
 import { DialogoDeLancamento, DialogoDeQuitacao } from "../dialogos";
 import { PaginaDoFinanceiro } from "../pecas";
+import { NovoLancamento } from "./novo";
 
 export const metadata: Metadata = { title: "Lançamentos" };
 
@@ -38,16 +39,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   if (error) throw new Error("Não foi possível carregar os lançamentos.");
   const linhas = data ?? [];
 
-  const novo = (
-    <DialogoDeLancamento
-      opcoes={opcoes}
-      gatilho={
-        <Button>
-          <Plus aria-hidden /> Novo lançamento
-        </Button>
-      }
-    />
-  );
+  const novo = <NovoLancamento opcoes={opcoes} />;
   const mesVizinho = (passo: number) => `/financeiro/lancamentos?mes=${somarMeses(inicio, passo).slice(0, 7)}`;
 
   return (
