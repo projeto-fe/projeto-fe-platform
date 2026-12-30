@@ -11,7 +11,7 @@ import { rotuloDaRecorrencia } from "@/lib/recorrencia";
 import { exigirContaDoPortal } from "@/lib/sessao-do-portal";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
-import { lerAviso } from "./actions";
+import { desistirDaInscricao, lerAviso, pedirInscricao } from "./actions";
 
 export const metadata: Metadata = { title: "Meu acompanhamento", robots: { index: false } };
 
@@ -36,6 +36,22 @@ const dataCurta = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
+type Inscricao = {
+  atividade_id: string;
+  atividade_nome: string;
+  area_nome: string;
+  situacao: "disponivel" | "pendente" | "recusada" | "lotada";
+  vagas_livres: number | null;
+  horarios: Omit<Atividade, "atividade_id" | "atividade_nome" | "horario_id" | "local">[];
+};
+
+const SITUACOES_DE_INSCRICAO = {
+  disponivel: "",
+  pendente: "Aguardando a coordenação",
+  recusada: "O último pedido não foi aceito",
+  lotada: "Sem vagas",
+};
+
 type Aviso = { aviso_id: string; titulo: string; texto: string; criado_em: string; lido: boolean };
 
 export default async function Portal() {
@@ -48,11 +64,12 @@ export default async function Portal() {
   const criancas = await Promise.all(
     ((data ?? []) as Crianca[]).map(async (crianca) => {
       const alvo = { p_crianca: crianca.crianca_id };
-      const [extrato, atividades, imagem, moedas] = await Promise.all([
+      const [extrato, atividades, imagem, moedas, inscricoes] = await Promise.all([
         supabase.rpc("portal_extrato", alvo),
         supabase.rpc("portal_atividades", alvo),
         supabase.rpc("portal_uso_de_imagem", alvo),
         supabase.rpc("portal_moedas", alvo),
+        supabase.rpc("portal_inscricoes", alvo),
       ]);
       return {
         ...crianca,
@@ -61,6 +78,7 @@ export default async function Portal() {
         imagem: ((imagem.data ?? []) as { situacao: SituacaoDeImagem }[])[0]?.situacao,
         extrato: (extrato.data ?? []) as Lancamento[],
         atividades: (atividades.data ?? []) as Atividade[],
+        inscricoes: (inscricoes.data ?? []) as Inscricao[],
       };
     }),
   );
@@ -157,6 +175,41 @@ export default async function Portal() {
                   </ul>
                 )}
               </section>
+
+              {crianca.inscricoes.length > 0 ? (
+                <section className="flex flex-col gap-1.5">
+                  <h3 className="text-sm font-semibold">Inscrições abertas</h3>
+                  <ul className="flex flex-col divide-y divide-line text-sm">
+                    {crianca.inscricoes.map((i) => (
+                      <li key={i.atividade_id} className="flex items-center gap-3 py-2">
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{i.atividade_nome}</span>
+                          <span className="block text-ink-muted">
+                            {[
+                              i.area_nome,
+                              ...i.horarios.map(
+                                (h) => `${rotuloDaRecorrencia(h)}, ${h.hora_inicio.slice(0, 5)} às ${h.hora_fim.slice(0, 5)}`,
+                              ),
+                              SITUACOES_DE_INSCRICAO[i.situacao],
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        {i.situacao === "lotada" ? null : (
+                          <form action={i.situacao === "pendente" ? desistirDaInscricao : pedirInscricao}>
+                            <input type="hidden" name="crianca" value={crianca.crianca_id} />
+                            <input type="hidden" name="atividade" value={i.atividade_id} />
+                            <Button type="submit" size="sm" variant={i.situacao === "pendente" ? "outline" : "primary"}>
+                              {i.situacao === "pendente" ? "Desistir" : "Pedir inscrição"}
+                            </Button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               <section className="flex flex-col gap-1.5">
                 <h3 className="text-sm font-semibold">Últimos pontos</h3>

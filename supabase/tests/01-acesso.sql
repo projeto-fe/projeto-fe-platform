@@ -1362,4 +1362,78 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Inscrição em atividade pelo portal
+-- ----------------------------------------------------------------------------
+insert into areas (id, nome, tipo) values ('e0000000-0000-0000-0000-000000000001', 'Área das inscrições', 'area');
+insert into areas (id, nome, parent_id, tipo) values
+  ('e0000000-0000-0000-0000-000000000002', 'Atividade aberta', 'e0000000-0000-0000-0000-000000000001', 'atividade'),
+  ('e0000000-0000-0000-0000-000000000003', 'Só para adultos', 'e0000000-0000-0000-0000-000000000001', 'atividade');
+insert into criancas (id, nome_completo, data_nascimento) values
+  ('e1000000-0000-0000-0000-000000000001', 'Criança Da Conta', current_date - interval '10 years'),
+  ('e1000000-0000-0000-0000-000000000002', 'Criança Alheia', current_date - interval '10 years');
+insert into conta_criancas (conta_id, crianca_id) values
+  ('44444444-4444-4444-4444-444444444444', 'e1000000-0000-0000-0000-000000000001');
+
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into inscricao_aberta (atividade_id, vagas, idade_min, idade_max) values
+  ('e0000000-0000-0000-0000-000000000002', 1, 6, 17),
+  ('e0000000-0000-0000-0000-000000000003', null, 18, null);
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera(
+  (select array_agg(atividade_nome) = array['Atividade aberta']
+     from portal_inscricoes('e1000000-0000-0000-0000-000000000001')),
+  'família vê só a atividade aberta para a idade');
+select espera((select count(*) from portal_inscricoes('e1000000-0000-0000-0000-000000000002')) = 0,
+  'família não consulta criança alheia');
+do $$
+begin
+  perform portal_pedir_inscricao('e1000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000002');
+  raise exception 'FALHOU: pediu inscrição para criança alheia';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+select portal_pedir_inscricao('e1000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002');
+select portal_pedir_inscricao('e1000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002');
+select espera((select count(*) from pedidos_de_inscricao) = 0, 'família não lê a tabela de pedidos');
+select espera(
+  (select situacao = 'pendente' from portal_inscricoes('e1000000-0000-0000-0000-000000000001')),
+  'pedido fica aguardando a coordenação');
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from pedidos_de_inscricao) = 0, 'voluntário não vê pedido');
+
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select espera((select count(*) from pedidos_de_inscricao) = 1, 'toque repetido não duplica o pedido');
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+do $$
+begin
+  perform decidir_inscricao('00000000-0000-0000-0000-000000000000', true);
+  raise exception 'FALHOU: família decidiu inscrição';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select decidir_inscricao(id, true) from pedidos_de_inscricao;
+select espera(
+  (select count(*) from crianca_atividades where atividade_id = 'e0000000-0000-0000-0000-000000000002') = 1,
+  'aprovação inscreve a criança');
+reset role;
+insert into conta_criancas (conta_id, crianca_id) values
+  ('44444444-4444-4444-4444-444444444444', 'e1000000-0000-0000-0000-000000000002');
+set role authenticated;
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+do $$
+begin
+  perform portal_pedir_inscricao('e1000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000002');
+  raise exception 'FALHOU: pediu vaga em atividade lotada';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+reset role;
+
 \echo 'Todos os testes passaram.'
