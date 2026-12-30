@@ -18,16 +18,21 @@ if (!url || !chave || !destino) {
 /** Mensagem nossa, sem nome de arquivo nem endereço: pode ir para o log. */
 class ErroDoStorage extends Error {}
 
+// a chave nova (sb_secret_...) não é um JWT e vai só em apikey; a antiga (service_role) vai nos dois
+const autorizacao = chave.startsWith("sb_") ? { apikey: chave } : { apikey: chave, Authorization: `Bearer ${chave}` };
+
 async function pedir(caminho, corpo) {
   const resposta = await fetch(`${url}/storage/v1/${caminho}`, {
     method: corpo ? "POST" : "GET",
-    headers: { apikey: chave, Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+    headers: { ...autorizacao, "Content-Type": "application/json" },
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
   // o caminho pode conter nome de pessoa: não vai para o log
   if (!resposta.ok) {
     const etapa = caminho === "bucket" ? "lista de buckets" : caminho.startsWith("object/list/") ? "listagem de arquivos" : "download";
-    throw new ErroDoStorage(`o Storage respondeu ${resposta.status} (${etapa})`);
+    // a lista de buckets não leva nome de arquivo, então o motivo do Storage pode aparecer
+    const motivo = caminho === "bucket" ? await resposta.json().then((r) => `: ${r.message}`, () => "") : "";
+    throw new ErroDoStorage(`o Storage respondeu ${resposta.status} (${etapa})${motivo}`);
   }
   return resposta;
 }
@@ -47,7 +52,10 @@ async function* listar(balde, prefixo = "") {
 
 try {
   let total = 0;
-  for (const { id } of await (await pedir("bucket")).json()) {
+  const baldes = await (await pedir("bucket")).json();
+  // uma chave sem poder de serviço enxerga zero buckets: sem isto o backup sairia vazio e "verde"
+  if (baldes.length === 0) throw new ErroDoStorage("nenhum bucket visível; confira se é a chave de serviço");
+  for (const { id } of baldes) {
     const raiz = resolve(destino, id);
     await mkdir(raiz, { recursive: true });
     for await (const caminho of listar(id)) {
