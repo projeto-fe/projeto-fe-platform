@@ -6,7 +6,7 @@ import * as React from "react";
 import { estiloDeControle } from "@/components/ui/campo";
 import { Checkbox } from "@/components/ui/checkbox";
 
-export type Crianca = { id: string; nome_completo: string };
+export type Crianca = { id: string; nome_completo: string; apelido?: string | null };
 
 const semAcento = (texto: string) =>
   texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -31,7 +31,7 @@ export function EscolherCriancas({
 
   const marcadas = new Set(escolhidas);
   const nomes = new Map(criancas.map((c) => [c.id, c.nome_completo]));
-  const achadas = criancas.filter((c) => semAcento(c.nome_completo).includes(semAcento(busca)));
+  const achadas = criancas.filter((c) => semAcento(`${c.nome_completo} ${c.apelido ?? ""}`).includes(semAcento(busca)));
   const listaAberta = procurando || busca !== "" || escolhidas.length === 0;
 
   function alternar(criancaId: string) {
@@ -91,6 +91,7 @@ export function EscolherCriancas({
                   onCheckedChange={() => alternar(crianca.id)}
                 />
                 {crianca.nome_completo}
+                {crianca.apelido ? <span className="text-ink-muted">{crianca.apelido}</span> : null}
               </label>
             </li>
           ))}

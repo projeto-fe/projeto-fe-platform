@@ -58,7 +58,7 @@ export default async function ChamadaDaAtividade({
   const [inscricoes, vinculos, chamada] = await Promise.all([
     supabase
       .from("crianca_atividades")
-      .select("crianca_id, criancas!inner(id, nome_completo, ativo)")
+      .select("crianca_id, criancas!inner(id, nome_completo, apelido, ativo)")
       .eq("atividade_id", atividadeId)
       .eq("criancas.ativo", true),
     idsDeArea.length > 0
@@ -81,9 +81,9 @@ export default async function ChamadaDaAtividade({
   const criancas = (inscricoes.data ?? [])
     .map((i) => {
       const c = Array.isArray(i.criancas) ? i.criancas[0] : i.criancas;
-      return c ? { id: c.id, nome: c.nome_completo } : null;
+      return c ? { id: c.id, nome: c.nome_completo, apelido: c.apelido as string | null } : null;
     })
-    .filter((c): c is { id: string; nome: string } => c !== null)
+    .filter((c): c is { id: string; nome: string; apelido: string | null } => c !== null)
     .sort((a, b) => a.nome.localeCompare(b.nome));
 
   const voluntariosVistos = new Set<string>();

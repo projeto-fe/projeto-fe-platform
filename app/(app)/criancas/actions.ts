@@ -11,7 +11,7 @@ import { criarClienteDoServidor } from "@/lib/supabase/server";
 
 import { carregarImagem } from "./imagem-dados";
 import { gravarRegistroDeImagem, lerRegistroDeImagem } from "./imagem-registro";
-import { montarValores, type ValoresDaCrianca } from "./valores";
+import { montarValores, TAMANHOS_DE_UNIFORME, type ValoresDaCrianca } from "./valores";
 
 export type EstadoDaCrianca = { erro?: string; sucesso?: string };
 
@@ -28,6 +28,7 @@ const numeroOpcional = (min: number, max: number) =>
 
 const cadastro = z.object({
   nome_completo: z.string().trim().min(3, "Informe o nome completo."),
+  apelido: opcional(z.string().trim().max(40)),
   data_nascimento: z.string().min(1, "Informe a data de nascimento."),
   tem_problema_saude: z.coerce.boolean(),
   observacao_saude: opcional(z.string().max(300)),
@@ -36,7 +37,7 @@ const cadastro = z.object({
   numero_calcado: numeroOpcional(10, 50),
   uniforme: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z.enum(["PP", "P", "M", "G", "GG"]).optional(),
+    z.enum(TAMANHOS_DE_UNIFORME).optional(),
   ),
   observacoes_gerais: opcional(z.string().max(1000)),
   atividades: z.array(z.string().uuid()).default([]),
@@ -88,6 +89,7 @@ export async function salvarCrianca(
 
   const basico = {
     nome_completo: v.nome_completo,
+    apelido: v.apelido ?? null,
     data_nascimento: v.data_nascimento,
     tem_problema_saude: v.tem_problema_saude,
     observacao_saude: v.observacao_saude ?? null,

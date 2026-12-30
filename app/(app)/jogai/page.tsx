@@ -58,7 +58,7 @@ export default async function Jogai({
 
   const [criancas, motivos, atividades, rankingCompleto, eventos, equipe, motivosUsados] =
     await Promise.all([
-      supabase.from("criancas").select("id, nome_completo").eq("ativo", true).order("nome_completo"),
+      supabase.from("criancas").select("id, nome_completo, apelido").eq("ativo", true).order("nome_completo"),
       supabase.from("motivos_pontuacao").select("id, rotulo, valor, ativo").order("ordem"),
       supabase.from("areas").select("id, nome").eq("tipo", "atividade").eq("ativo", true).order("nome"),
       carregarRanking(),

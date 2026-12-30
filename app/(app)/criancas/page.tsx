@@ -30,6 +30,7 @@ const POR_PAGINA = 30;
 type LinhaDeCrianca = {
   id: string;
   nome_completo: string;
+  apelido: string | null;
   data_nascimento: string;
   tem_problema_saude: boolean;
   observacao_saude: string | null;
@@ -79,13 +80,17 @@ export default async function Criancas({
 
   let consultaPrincipal = supabase
     .from("criancas")
-    .select("id, nome_completo, data_nascimento, tem_problema_saude, observacao_saude, ativo", {
+    .select("id, nome_completo, apelido, data_nascimento, tem_problema_saude, observacao_saude, ativo", {
       count: "exact",
     });
 
   if (verSituacao === "ativas") consultaPrincipal = consultaPrincipal.eq("ativo", true);
   else if (verSituacao === "inativas") consultaPrincipal = consultaPrincipal.eq("ativo", false);
-  if (termo) consultaPrincipal = consultaPrincipal.ilike("nome_completo", `%${termo}%`);
+  if (termo) {
+    // aspas e barra quebrariam o filtro "ou" do PostgREST
+    const padrao = `"%${termo.replace(/["\\]/g, "")}%"`;
+    consultaPrincipal = consultaPrincipal.or(`nome_completo.ilike.${padrao},apelido.ilike.${padrao}`);
+  }
   if (idsDaAtividade) {
     consultaPrincipal = consultaPrincipal.in(
       "id",
@@ -151,7 +156,9 @@ export default async function Criancas({
             <Iniciais nome={linha.nome_completo} foto={urlDaFoto(caminhoFotoDaCrianca(linha.id))} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-semibold">{linha.nome_completo}</span>
-              <span className="text-xs text-ink-muted">{idade(linha.data_nascimento)} anos</span>
+              <span className="text-xs text-ink-muted">{linha.apelido ? `${linha.apelido} · ` : ""}
+                {idade(linha.data_nascimento)} anos
+              </span>
             </span>
           </button>
         </AbrirCadastro>

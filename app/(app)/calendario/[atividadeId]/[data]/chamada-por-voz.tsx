@@ -34,7 +34,7 @@ export function ChamadaPorVoz({
 }: {
   atividadeId: string;
   data: string;
-  criancas: { id: string; nome: string }[];
+  criancas: { id: string; nome: string; apelido?: string | null }[];
 }) {
   const [aberto, setAberto] = React.useState(false);
   const [texto, setTexto] = React.useState("");
