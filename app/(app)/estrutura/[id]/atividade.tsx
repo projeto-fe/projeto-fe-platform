@@ -17,6 +17,7 @@ import { CronogramaConteudo } from "../dialogos";
 import { EquipeDaAtividadeConteudo } from "../equipe-da-atividade";
 import { ExcecoesDaAtividade, type ExcecaoDaAtividade } from "../excecoes-da-atividade";
 import { EquipeSomenteLeitura } from "./equipe";
+import { InscricoesPeloPortal } from "./inscricoes";
 
 export const ABAS_DA_ATIVIDADE = ["geral", "criancas", "presenca", "equipe", "horarios"] as const;
 export type AbaDaAtividade = (typeof ABAS_DA_ATIVIDADE)[number];
@@ -85,14 +86,15 @@ export async function PaginaDaAtividade({
   aba,
   pessoas,
   podeEditar,
-  podeRegistrarExcecao,
+  podeCoordenar,
   podeVerPresenca,
 }: {
   no: NoDaEstrutura;
   aba: AbaDaAtividade;
   pessoas: { id: string; nome: string }[];
   podeEditar: boolean;
-  podeRegistrarExcecao: boolean;
+  /** Administração ou coordenação da área. */
+  podeCoordenar: boolean;
   /** A RLS esconde chamada de quem não é da área; sem isto a tela diria "nenhuma". */
   podeVerPresenca: boolean;
 }) {
@@ -193,6 +195,8 @@ export async function PaginaDaAtividade({
         </>
       ) : null}
 
+      {aba === "criancas" && podeCoordenar ? <InscricoesPeloPortal atividadeId={no.id} /> : null}
+
       {aba === "criancas" ? (
         <Card>
           <CardHeader>
@@ -223,7 +227,7 @@ export async function PaginaDaAtividade({
               compacto
               icone={Users}
               titulo="Nenhuma criança inscrita"
-              descricao="A inscrição é feita no cadastro de cada criança."
+              descricao="Inscreva pelo cadastro da criança ou aprove um pedido feito no portal."
             />
           )}
         </Card>
@@ -309,7 +313,7 @@ export async function PaginaDaAtividade({
               <CardTitle>Cancelamentos e eventos extras</CardTitle>
             </CardHeader>
             <CardBody>
-              {podeRegistrarExcecao ? (
+              {podeCoordenar ? (
                 <ExcecoesDaAtividade atividadeId={no.id} excecoes={(excecoes.data ?? []) as ExcecaoDaAtividade[]} />
               ) : (excecoes.data ?? []).length > 0 ? (
                 <ul className="flex flex-col gap-2 text-sm">

@@ -91,7 +91,7 @@ export default async function DetalheDoNo({
             aba={ABAS_DA_ATIVIDADE.find((a) => a === abaPedida) ?? "geral"}
             pessoas={equipe.data ?? []}
             podeEditar={podeEditar}
-            podeRegistrarExcecao={podeEditar || vinculos.some((v) => v.papel === "coordenador")}
+            podeCoordenar={podeEditar || vinculos.some((v) => v.papel === "coordenador")}
             podeVerPresenca={podeEditar || vinculos.length > 0}
           />
         ) : (
