@@ -119,7 +119,7 @@ export function CamposDaCrianca({
             id="nome_completo"
             name="nome_completo"
             rotulo="Nome completo"
-            colunas={8}
+            colunas={12}
             obrigatorio
             defaultValue={valores.nome_completo}
             autoComplete="off"
@@ -128,7 +128,7 @@ export function CamposDaCrianca({
             id="data_nascimento"
             name="data_nascimento"
             rotulo="Data de nascimento"
-            colunas={4}
+            colunas={6}
             obrigatorio
             defaultValue={valores.data_nascimento}
             max={hoje}

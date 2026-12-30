@@ -52,6 +52,11 @@ export function Iniciais({
         src={foto}
         alt=""
         aria-hidden
+        // a imagem vem no HTML do servidor e pode falhar antes de o React
+        // chegar; aí o onError nunca dispara, e é o ref que percebe
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth === 0) setFalhou(true);
+        }}
         onError={() => setFalhou(true)}
         className={cn("shrink-0 rounded-full object-cover", tamanhos[tamanho], className)}
       />

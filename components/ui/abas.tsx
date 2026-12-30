@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -15,8 +18,22 @@ export function Abas({
   abas: { id: string; rotulo: string; href: string; total?: number }[];
   atual: string;
 }) {
+  const faixa = React.useRef<HTMLElement>(null);
+
+  // a aba aberta pode nascer fora da parte visível da faixa; rola só a faixa,
+  // nunca a página (scrollIntoView mexeria nas duas)
+  React.useEffect(() => {
+    const nav = faixa.current;
+    const aberta = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !aberta) return;
+    const moldura = nav.getBoundingClientRect();
+    const alvo = aberta.getBoundingClientRect();
+    if (alvo.left < moldura.left) nav.scrollLeft -= moldura.left - alvo.left;
+    else if (alvo.right > moldura.right) nav.scrollLeft += alvo.right - moldura.right;
+  }, [atual]);
+
   return (
-    <nav aria-label={rotulo} className="flex gap-1 overflow-x-auto border-b border-line">
+    <nav ref={faixa} aria-label={rotulo} className="flex gap-1 overflow-x-auto border-b border-line">
       {abas.map((aba) => (
         <Link
           key={aba.id}

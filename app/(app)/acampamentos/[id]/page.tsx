@@ -134,6 +134,8 @@ export default async function Acampamento({ params }: { params: Promise<{ id: st
                   <li key={p.crianca_id} className="flex flex-col gap-2 px-5 py-3 text-sm">
                     <div className="flex flex-wrap items-center gap-3">
                       <LinhaTexto
+                        // sem largura mínima o nome encolhe até sumir ao lado dos botões
+                        className="min-w-48"
                         principal={nome}
                         secundario={p.criancas.tem_problema_saude ? `Saúde: ${p.criancas.observacao_saude ?? "ver cadastro"}` : undefined}
                       />
