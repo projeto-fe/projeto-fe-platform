@@ -1,13 +1,16 @@
 "use client";
 
+import { Plus, Scissors, Trash2 } from "lucide-react";
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { Campo, CampoSelecao, GradeDeCampos } from "@/components/ui/campo";
 import { CampoData } from "@/components/ui/campo-data";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogoDeFormulario } from "@/components/ui/dialogo-de-formulario";
+import { formatarValor, lerValor } from "@/lib/financeiro";
 
-import { pagarFatura, quitar, salvarCadastro, salvarLancamento, transferir, type Cadastro } from "./actions";
+import { pagarFatura, quitar, ratear, salvarCadastro, salvarLancamento, transferir, type Cadastro } from "./actions";
 
 export type Opcao = { value: string; label: string };
 
@@ -25,7 +28,8 @@ export type ValoresDoLancamento = {
   pago: boolean;
   parceiro_id: string;
   verba_id: string;
-  area_id: string;
+  centro: string;
+  rateado: boolean;
 };
 
 export type OpcoesDoLancamento = {
@@ -35,7 +39,7 @@ export type OpcoesDoLancamento = {
   cartoes: Opcao[];
   parceiros: Opcao[];
   verbas: Opcao[];
-  areas: Opcao[];
+  centros: Opcao[];
 };
 
 function CamposDoLancamento({ valores, opcoes }: { valores?: ValoresDoLancamento; opcoes: OpcoesDoLancamento }) {
@@ -112,7 +116,14 @@ function CamposDoLancamento({ valores, opcoes }: { valores?: ValoresDoLancamento
       )}
       <CampoSelecao id="parceiro_id" name="parceiro_id" rotulo={tipo === "receita" ? "Doador" : "Fornecedor"} colunas={4} defaultValue={valores?.parceiro_id ?? ""} opcoes={comVazio("Nenhum", opcoes.parceiros)} />
       <CampoSelecao id="verba_id" name="verba_id" rotulo="Verba" colunas={4} defaultValue={valores?.verba_id ?? ""} opcoes={comVazio("Recurso livre", opcoes.verbas)} />
-      <CampoSelecao id="area_id" name="area_id" rotulo="Área ou atividade" colunas={4} defaultValue={valores?.area_id ?? ""} opcoes={comVazio("Instituto", opcoes.areas)} />
+      {valores?.rateado ? (
+        <p className="col-span-12 text-sm text-ink-muted">
+          <input type="hidden" name="centro" value="rateio" />
+          Este lançamento está rateado. Mudar o valor desfaz o rateio.
+        </p>
+      ) : (
+        <CampoSelecao id="centro" name="centro" rotulo="Centro de custo" colunas={4} defaultValue={valores?.centro ?? ""} opcoes={comVazio("Instituto", opcoes.centros)} />
+      )}
     </GradeDeCampos>
   );
 }
@@ -260,6 +271,78 @@ export function DialogoDeCadastro({
           );
         })}
       </GradeDeCampos>
+    </DialogoDeFormulario>
+  );
+}
+
+export type ParteDoRateio = { centro: string; valor: string };
+
+function CamposDoRateio({ total, inicial, centros }: { total: number; inicial: ParteDoRateio[]; centros: Opcao[] }) {
+  const [partes, setPartes] = React.useState(() => inicial.map((p, i) => ({ ...p, chave: i })));
+  const proxima = React.useRef(inicial.length);
+  const falta = total - partes.reduce((s, p) => s + (lerValor(p.valor) ?? 0), 0);
+  const mudar = (chave: number, muda: Partial<ParteDoRateio>) =>
+    setPartes((atuais) => atuais.map((p) => (p.chave === chave ? { ...p, ...muda } : p)));
+
+  return (
+    <div className="flex flex-col gap-3">
+      {partes.map((p, i) => (
+        <div key={p.chave} className="flex items-end gap-2">
+          <GradeDeCampos className="min-w-0 flex-1">
+            <CampoSelecao id={`centro-${p.chave}`} name="centro" rotulo={`Centro ${i + 1}`} colunas={8} value={p.centro} onValueChange={(centro) => mudar(p.chave, { centro })} opcoes={comVazio("Instituto", centros)} />
+            <Campo id={`valor-${p.chave}`} name="valor" rotulo="Valor (R$)" colunas={4} inputMode="decimal" placeholder="0,00" obrigatorio value={p.valor} onChange={(e) => mudar(p.chave, { valor: e.target.value })} />
+          </GradeDeCampos>
+          <Button type="button" variant="ghost" size="icon" aria-label={`Tirar o centro ${i + 1}`} disabled={partes.length === 1} onClick={() => setPartes((atuais) => atuais.filter((x) => x.chave !== p.chave))}>
+            <Trash2 aria-hidden />
+          </Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setPartes((atuais) => [...atuais, { centro: "", valor: falta > 0 ? (falta / 100).toFixed(2).replace(".", ",") : "", chave: proxima.current++ }])}>
+          <Plus aria-hidden /> Outro centro
+        </Button>
+        <p role="status" className={`text-sm tabular-nums ${falta === 0 ? "text-ink-muted" : "text-negative-strong"}`}>
+          {falta === 0 ? `Fecha com ${formatarValor(total)}` : falta > 0 ? `Falta ${formatarValor(falta)}` : `Sobra ${formatarValor(-falta)}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function DialogoDeRateio({
+  id,
+  descricao,
+  total,
+  inicial,
+  centros,
+  temProximas,
+}: {
+  id: string;
+  descricao: string;
+  total: number;
+  inicial: ParteDoRateio[];
+  centros: Opcao[];
+  temProximas: boolean;
+}) {
+  return (
+    <DialogoDeFormulario
+      titulo={`Ratear ${descricao}`}
+      acao={ratear}
+      rotulo="Salvar rateio"
+      gatilho={
+        <Button variant="ghost" size="icon" aria-label="Ratear entre centros de custo">
+          <Scissors aria-hidden />
+        </Button>
+      }
+    >
+      <input type="hidden" name="id" value={id} />
+      <CamposDoRateio total={total} inicial={inicial} centros={centros} />
+      {temProximas ? (
+        <label htmlFor="proximas" className="mt-3 flex items-center gap-2 text-sm">
+          <Checkbox id="proximas" name="proximas" value="sim" />
+          Aplicar a mesma proporção às próximas parcelas
+        </label>
+      ) : null}
     </DialogoDeFormulario>
   );
 }

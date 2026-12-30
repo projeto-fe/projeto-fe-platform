@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { notificar } from "@/lib/push-dados";
 import { exigirPessoaLogada } from "@/lib/sessao";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
@@ -33,8 +34,9 @@ export async function publicarAviso(_: Estado, dados: FormData): Promise<Estado>
   const analise = aviso.safeParse(Object.fromEntries(dados.entries()));
   if (!analise.success) return { erro: analise.error.issues[0]?.message ?? "Confira os campos." };
 
-  const { error } = await quem.supabase.from("avisos").insert(analise.data);
+  const { data, error } = await quem.supabase.from("avisos").insert(analise.data).select("id").single();
   if (error) return { erro: "Não foi possível publicar." };
+  notificar("push_destinos_do_aviso", { p_aviso: data.id });
   atualizar();
   return { sucesso: "Aviso publicado." };
 }

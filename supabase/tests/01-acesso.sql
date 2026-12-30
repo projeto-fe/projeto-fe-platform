@@ -1436,4 +1436,79 @@ exception when raise_exception then
 end $$;
 reset role;
 
+-- Rateio, comprovante e planilha: só o financeiro.
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into fin_campanhas (id, nome) values ('ca000000-0000-0000-0000-000000000001', 'Campanha de teste');
+insert into fin_lancamentos (id, tipo, descricao, valor, data, vencimento, categoria_id)
+select 'fb000000-0000-0000-0000-000000000001', 'despesa', 'Rateada', 1000, '2026-03-10', '2026-03-10', id
+  from fin_categorias where tipo = 'despesa' limit 1;
+
+do $$
+begin
+  perform fin_ratear(array['fb000000-0000-0000-0000-000000000001'::uuid],
+    '[{"lancamento_id":"fb000000-0000-0000-0000-000000000001","valor":999}]');
+  raise exception 'FALHOU: rateio que não fecha foi aceito';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+
+select fin_ratear(array['fb000000-0000-0000-0000-000000000001'::uuid],
+  '[{"lancamento_id":"fb000000-0000-0000-0000-000000000001","campanha_id":"ca000000-0000-0000-0000-000000000001","valor":600},
+    {"lancamento_id":"fb000000-0000-0000-0000-000000000001","valor":400}]');
+select espera(
+  (select count(*) = 2 and sum(valor) = 1000 from fin_por_centro
+    where lancamento_id = 'fb000000-0000-0000-0000-000000000001'),
+  'rateio divide o lançamento sem contar duas vezes');
+update fin_lancamentos set valor = 1200 where id = 'fb000000-0000-0000-0000-000000000001';
+select espera((select count(*) from fin_rateios) = 0, 'mudar o valor desfaz o rateio antigo');
+
+select espera(fin_importar_planilha(
+  '[{"tipo":"despesa","descricao":"Da planilha","valor":500,"data":"2026-03-01","categoria":"Categoria Nova",
+     "parceiro":"Fornecedor Novo","importado_id":"planilha|a|1"}]') = 1, 'planilha importa');
+select espera(fin_importar_planilha(
+  '[{"tipo":"despesa","descricao":"Da planilha","valor":500,"data":"2026-03-01","categoria":"categoria nova",
+     "importado_id":"planilha|a|1"}]') = 0, 'planilha não duplica');
+select espera((select count(*) from fin_categorias where lower(nome) = 'categoria nova') = 1,
+  'categoria da planilha criada uma vez');
+
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select espera((select count(*) from fin_por_centro) = 0, 'coordenação sem financeiro não vê centro de custo');
+select espera((select count(*) from fin_campanhas) = 0, 'coordenação sem financeiro não vê campanha');
+do $$
+begin
+  perform fin_importar_planilha('[]');
+  raise exception 'FALHOU: importou planilha sem o financeiro';
+exception when insufficient_privilege then null;
+end $$;
+
+-- Notificação: cada um guarda o próprio aparelho, e a lista de destinos é do servidor.
+select push_assinar('https://fcm.googleapis.com/fcm/send/voluntario');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select push_assinar('https://web.push.apple.com/familia');
+select espera((select count(*) from push_assinaturas) = 1, 'cada conta só vê o próprio aparelho');
+do $$
+begin
+  perform push_assinar('https://exemplo.test/interno');
+  raise exception 'FALHOU: endereço fora dos serviços de push';
+exception when check_violation then null;
+end $$;
+do $$
+begin
+  perform push_destinos_do_pedido('e0000000-0000-0000-0000-000000000002');
+  raise exception 'FALHOU: família listou aparelhos';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into avisos (id, titulo, texto, publico)
+values ('a5000000-0000-0000-0000-000000000001', 'Para famílias', 'Teste', 'familias');
+reset role;
+set role service_role;
+select espera(
+  (select array_agg(endpoint) = array['https://web.push.apple.com/familia']
+     from push_destinos_do_aviso('a5000000-0000-0000-0000-000000000001')),
+  'aviso para famílias só chega nas famílias');
+reset role;
+
 \echo 'Todos os testes passaram.'

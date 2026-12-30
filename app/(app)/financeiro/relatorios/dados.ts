@@ -1,3 +1,4 @@
+import type { ColunasDoCentro } from "@/lib/centros";
 import { dataCurta, somarMeses } from "@/lib/financeiro";
 import type { Celula } from "@/lib/relatorio";
 import type { criarClienteDoServidor } from "@/lib/supabase/server";
@@ -63,10 +64,40 @@ type Lancamento = {
   conta_id: string | null;
   cartao_id: string | null;
   verba_id: string | null;
+  id: string;
   area_id: string | null;
+  acampamento_id: string | null;
+  campanha_id: string | null;
   parcela: number | null;
   parcelas: number | null;
 };
+
+type Rateio = ColunasDoCentro & { lancamento_id: string };
+
+/** Quanto cada centro de custo recebeu e gastou, no que foi pago no período. */
+export async function totaisPorCentro(supabase: Cliente, inicio: string, fim: string) {
+  const [linhas, { nomes }] = await Promise.all([
+    todas<ColunasDoCentro & { tipo: "receita" | "despesa"; valor: number }>((de, ate) =>
+      supabase
+        .from("fin_por_centro")
+        .select("tipo, area_id, acampamento_id, campanha_id, valor")
+        .gte("quitado_em", inicio)
+        .lt("quitado_em", fim)
+        .order("lancamento_id")
+        .order("valor")
+        .range(de, ate),
+    ),
+    carregarOpcoes(),
+  ]);
+  const totais = new Map<string, { centro: string; receita: number; despesa: number }>();
+  for (const l of linhas) {
+    const id = l.area_id ?? l.acampamento_id ?? l.campanha_id ?? "";
+    const total = totais.get(id) ?? { centro: (id && nomes.get(id)) || "Instituto", receita: 0, despesa: 0 };
+    total[l.tipo] += l.valor;
+    totais.set(id, total);
+  }
+  return [...totais.values()].sort((a, b) => a.centro.localeCompare(b.centro, "pt-BR"));
+}
 
 /**
  * O que foi pago ou recebido no mês, as transferências, e o que venceu no mês e
@@ -74,7 +105,7 @@ type Lancamento = {
  */
 export async function lancamentosDoMes(supabase: Cliente, inicio: string, fim: string) {
   const extrato = () => supabase.from("fin_extrato").select("*").order("vencimento").order("id");
-  const [quitados, abertos, transferencias, { nomes }] = await Promise.all([
+  const [quitados, abertos, transferencias, { nomes }, rateios] = await Promise.all([
     todas<Lancamento>((de, ate) => extrato().gte("quitado_em", inicio).lt("quitado_em", fim).range(de, ate)),
     todas<Lancamento>((de, ate) =>
       extrato().is("quitado_em", null).gte("vencimento", inicio).lt("vencimento", fim).range(de, ate),
@@ -91,8 +122,18 @@ export async function lancamentosDoMes(supabase: Cliente, inicio: string, fim: s
         .range(de, ate),
     ),
     carregarOpcoes(),
+    todas<Rateio>((de, ate) =>
+      supabase.from("fin_rateios").select("lancamento_id, area_id, acampamento_id, campanha_id").order("id").range(de, ate),
+    ),
   ]);
   const nome = (id: string | null) => (id ? (nomes.get(id) ?? "") : "");
+
+  const nomeDoCentro = (c: Partial<ColunasDoCentro>) =>
+    nome(c.area_id ?? c.acampamento_id ?? c.campanha_id ?? null);
+  const partesDe = new Map<string, string[]>();
+  for (const r of rateios) {
+    partesDe.set(r.lancamento_id, [...(partesDe.get(r.lancamento_id) ?? []), nomeDoCentro(r) || "Instituto"]);
+  }
 
   const linhas = [...quitados, ...abertos].map((l) => ({
     pagoEm: l.quitado_em,
@@ -103,7 +144,7 @@ export async function lancamentosDoMes(supabase: Cliente, inicio: string, fim: s
     parceiro: nome(l.parceiro_id),
     origem: nome(l.cartao_id ?? l.conta_id),
     verba: nome(l.verba_id),
-    area: nome(l.area_id),
+    area: partesDe.get(l.id)?.join(" + ") ?? nomeDoCentro(l),
     valor: l.tipo === "receita" ? l.valor : -l.valor,
     contaId: l.cartao_id ?? l.conta_id,
     categoriaId: l.categoria_id as string | null,
@@ -158,7 +199,7 @@ function somar<T>(linhas: T[], chave: (l: T) => string, valor: (l: T) => number)
   return somas;
 }
 
-const CABECALHO = ["Pago em", "Vencimento", "Tipo", "Descrição", "Categoria", "Fornecedor ou doador", "Conta ou cartão", "Verba", "Área", "Valor", "Situação"];
+const CABECALHO = ["Pago em", "Vencimento", "Tipo", "Descrição", "Categoria", "Fornecedor ou doador", "Conta ou cartão", "Verba", "Centro de custo", "Valor", "Situação"];
 
 const emLinha = (l: Awaited<ReturnType<typeof lancamentosDoMes>>[number]): Celula[] => [
   l.pagoEm ? dataCurta(l.pagoEm) : "",
@@ -241,6 +282,11 @@ export async function montarRelatorio(
           : [],
       ),
     ];
+  }
+
+  if (tipo === "centros") {
+    const totais = await totaisPorCentro(supabase, inicio, fim);
+    return [["Centro de custo", "Recebido no período", "Gasto no período"], ...totais.map((t) => [t.centro, t.receita, t.despesa])];
   }
 
   const todos = await lancamentosDoMes(supabase, inicio, fim);

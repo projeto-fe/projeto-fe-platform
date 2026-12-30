@@ -46,7 +46,19 @@ sistema não entra de novo: linha já importada é recusada pelo banco; lançame
 valor recebe a baixa; o que parece já registrado (pago, transferência ou fatura) vem desmarcado. O
 arquivo fica guardado em Relatórios. PDF não é lido.
 
-## O que ficou para depois
+## Centros de custo e rateio
 
-Importação de planilha de outro sistema, anexar comprovante, rateio de um lançamento entre várias
-áreas e campanhas ou acampamentos como centro de custo.
+Centro de custo é uma área ou atividade, um acampamento ou uma campanha; sem centro, é do instituto.
+Um lançamento pode ser rateado entre vários, e as partes fecham com o valor dele (o banco confere).
+Mudar o valor desfaz o rateio. Relatórios mostram recebido e gasto por centro.
+
+## Comprovantes
+
+Cada lançamento aceita arquivos (PDF ou foto, até 4 MB), guardados no bucket privado e servidos só a
+quem tem o financeiro. Excluir esconde; o arquivo não é apagado.
+
+## Planilha de outro sistema
+
+CSV com o nome das colunas na primeira linha. O portal sugere o que é cada coluna, a pessoa confere,
+vê a prévia e importa. Categoria e fornecedor ou doador que não existem são criados. Enviar de novo a
+mesma planilha não duplica; o que foi digitado à mão não é reconhecido.

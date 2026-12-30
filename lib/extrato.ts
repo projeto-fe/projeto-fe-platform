@@ -22,7 +22,7 @@ export function decodificar(bytes: ArrayBuffer) {
   }
 }
 
-function lerQuantia(texto: string): number | null {
+export function lerQuantia(texto: string): number | null {
   let limpo = texto.replace(/R\$|\s|\+/g, "").toUpperCase();
   const debito = limpo.endsWith("D");
   limpo = limpo.replace(/[CD]$/, "");
@@ -31,11 +31,11 @@ function lerQuantia(texto: string): number | null {
   return valor === null ? null : debito ? -Math.abs(valor) : valor;
 }
 
-function lerData(texto: string): string | null {
-  const br = /^(\d{2})\/(\d{2})\/(\d{4}|\d{2})/.exec(texto);
+export function lerData(texto: string): string | null {
+  const br = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})/.exec(texto);
   const iso = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(texto);
   const [ano, mes, dia] = br
-    ? [br[3].length === 2 ? `20${br[3]}` : br[3], br[2], br[1]]
+    ? [br[3].length === 2 ? `20${br[3]}` : br[3], br[2].padStart(2, "0"), br[1].padStart(2, "0")]
     : iso
       ? [iso[1], iso[2], iso[3]]
       : [];
@@ -65,7 +65,7 @@ function lerOfx(texto: string): Linha[] {
     });
 }
 
-function separar(linha: string, separador: string) {
+export function separar(linha: string, separador: string) {
   const celulas: string[] = [];
   let atual = "";
   let entreAspas = false;
@@ -81,7 +81,7 @@ function separar(linha: string, separador: string) {
   return [...celulas, atual.trim()];
 }
 
-const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function lerCsv(texto: string): Linha[] {
   const linhas = texto.split(/\r?\n/);

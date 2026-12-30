@@ -31,7 +31,7 @@ function Grupo({
   itens,
 }: {
   titulo: string;
-  tabela: "fin_categorias" | "fin_parceiros";
+  tabela: "fin_categorias" | "fin_parceiros" | "fin_campanhas";
   tipo: string;
   campos: CampoDoCadastro[];
   itens: Item[];
@@ -93,9 +93,10 @@ function Grupo({
 export default async function Cadastros() {
   await exigirFinanceiro();
   const supabase = await criarClienteDoServidor();
-  const [categorias, parceiros] = await Promise.all([
+  const [categorias, parceiros, campanhas] = await Promise.all([
     supabase.from("fin_categorias").select("id, nome, tipo, ativo").order("ativo", { ascending: false }).order("nome"),
     supabase.from("fin_parceiros").select("id, nome, tipo, ativo, contato").order("ativo", { ascending: false }).order("nome"),
+    supabase.from("fin_campanhas").select("id, nome, ativo").order("ativo", { ascending: false }).order("nome"),
   ]);
   if (categorias.error || parceiros.error) throw new Error("Não foi possível carregar os cadastros.");
 
@@ -108,6 +109,9 @@ export default async function Cadastros() {
         <Grupo titulo="Doadores e apoiadores" tabela="fin_parceiros" tipo="doador" campos={DO_PARCEIRO} itens={doTipo(parceiros.data, "doador")} />
         <Grupo titulo="Categorias de despesa" tabela="fin_categorias" tipo="despesa" campos={DA_CATEGORIA} itens={doTipo(categorias.data, "despesa")} />
         <Grupo titulo="Categorias de receita" tabela="fin_categorias" tipo="receita" campos={DA_CATEGORIA} itens={doTipo(categorias.data, "receita")} />
+        {campanhas.error ? null : (
+          <Grupo titulo="Campanhas" tabela="fin_campanhas" tipo="campanha" campos={DA_CATEGORIA} itens={campanhas.data.map((i) => ({ ...i, tipo: "campanha" }))} />
+        )}
       </div>
     </PaginaDoFinanceiro>
   );
