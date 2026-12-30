@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { cabecalhoVapid } from "@/lib/push";
 import { criarClienteAdministrativo } from "@/lib/supabase/server";
 
-type Destinos = "push_destinos_do_aviso" | "push_destinos_do_pedido" | "push_destinos_da_decisao";
+type Destinos = "push_destinos_do_aviso" | "push_destinos_do_pedido" | "push_destinos_da_decisao" | "push_destinos_do_envio" | "push_destinos_da_autorizacao";
 
 /**
  * Avisa os aparelhos depois que a resposta já saiu. Nunca derruba quem chamou:

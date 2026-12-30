@@ -6,7 +6,14 @@ import { CampoData } from "@/components/ui/campo-data";
 import { OpcaoMarcavel } from "@/components/ui/checkbox";
 import { DialogoDeFormulario } from "@/components/ui/dialogo-de-formulario";
 
-import { incluirCriancas, incluirMembro, registrarCompra, salvarFamilia, salvarProduto } from "./actions";
+import {
+  incluirCriancas,
+  incluirMembro,
+  registrarAjuda,
+  registrarCompra,
+  salvarFamilia,
+  salvarProduto,
+} from "./actions";
 
 export function DialogoDeFamilia({
   familia,
@@ -52,6 +59,24 @@ export function DialogoDeMembro({ familiaId }: { familiaId: string }) {
         <Campo id="parentesco" name="parentesco" rotulo="Parentesco com as crianças" obrigatorio maxLength={40} colunas={6} placeholder="Mãe, pai, avó..." />
         <CampoData id="data_nascimento" name="data_nascimento" rotulo="Nascimento" colunas={6} />
         <Campo id="telefone" name="telefone" rotulo="Telefone" type="tel" maxLength={20} colunas={6} />
+      </GradeDeCampos>
+    </DialogoDeFormulario>
+  );
+}
+
+export function DialogoDeAjuda({ familiaId, hoje }: { familiaId: string; hoje: string }) {
+  return (
+    <DialogoDeFormulario
+      gatilho={<Button variant="outline" size="sm">Registrar ajuda</Button>}
+      titulo="Ajuda da família"
+      acao={registrarAjuda}
+      rotulo="Registrar"
+    >
+      <input type="hidden" name="familia_id" value={familiaId} />
+      <GradeDeCampos>
+        <Campo id="descricao" name="descricao" rotulo="Como ajudou" obrigatorio maxLength={160} placeholder="Mutirão de limpeza da sede" />
+        <CampoData id="data" name="data" rotulo="Data" colunas={6} defaultValue={hoje} max={hoje} />
+        <Campo id="moedas" name="moedas" rotulo="Moedas Fé" type="number" min={1} max={10000} step={1} obrigatorio colunas={6} />
       </GradeDeCampos>
     </DialogoDeFormulario>
   );

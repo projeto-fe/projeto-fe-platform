@@ -1511,4 +1511,83 @@ select espera(
   'aviso para famílias só chega nas famílias');
 reset role;
 
+-- Portal das famílias: envio de autorização, notas, acampamentos e ajudas.
+set role authenticated;
+set request.jwt.claim.sub = '55555555-5555-5555-5555-555555555555';
+do $$
+begin
+  perform portal_enviar_autorizacao(
+    'b1000000-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001', 'Adolescente Fictício');
+  raise exception 'FALHOU: adolescente autorizou o próprio uso de imagem';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select portal_enviar_autorizacao(
+  'b1000000-0000-0000-0000-000000000002', 'cccccccc-0000-0000-0000-000000000001', 'Responsável Fictícia');
+select espera(
+  (select status = 'pendente' from portal_envio_de_autorizacao('cccccccc-0000-0000-0000-000000000001')),
+  'responsável vê o envio pendente');
+select espera((select count(*) from envios_de_autorizacao) = 0, 'família não lê a tabela de envios');
+select espera((select count(*) from familia_ajudas) = 0, 'família não lê as ajudas');
+do $$
+begin
+  perform decidir_envio_de_autorizacao('b1000000-0000-0000-0000-000000000002', true);
+  raise exception 'FALHOU: família aprovou o próprio envio';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select decidir_envio_de_autorizacao('b1000000-0000-0000-0000-000000000002', true);
+select espera(
+  (select count(*) from documentos_crianca
+    where arquivo = 'imagem/b1000000-0000-0000-0000-000000000002' and situacao = 'autorizada') = 1,
+  'aprovar o envio registra a autorização com o arquivo');
+do $$
+begin
+  perform decidir_envio_de_autorizacao('b1000000-0000-0000-0000-000000000002', true);
+  raise exception 'FALHOU: envio conferido duas vezes';
+exception when raise_exception then
+  if sqlerrm like 'FALHOU%' then raise; end if;
+end $$;
+
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select portal_enviar_autorizacao(
+  'b1000000-0000-0000-0000-000000000003', 'cccccccc-0000-0000-0000-000000000001', 'Responsável Fictícia');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select decidir_envio_de_autorizacao('b1000000-0000-0000-0000-000000000003', false, 'Sem assinatura');
+select espera(
+  (select count(*) from documentos_crianca where arquivo = 'imagem/b1000000-0000-0000-0000-000000000003') = 0,
+  'recusar o envio não grava autorização');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select espera(
+  (select status = 'recusado' and motivo = 'Sem assinatura'
+     from portal_envio_de_autorizacao('cccccccc-0000-0000-0000-000000000001')),
+  'responsável vê a recusa e o motivo');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+
+insert into familias (id, nome) values ('fa000000-0000-0000-0000-000000000009', 'Família da Ajuda');
+insert into familia_ajudas (familia_id, descricao, data, moedas)
+values ('fa000000-0000-0000-0000-000000000009', 'Mutirão', current_date, 30);
+select espera(
+  (select saldo = 30 from saldos_das_familias where familia_id = 'fa000000-0000-0000-0000-000000000009'),
+  'ajuda soma moedas no saldo da família');
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select espera((select count(*) from envios_de_autorizacao) = 0, 'voluntário não vê envio de autorização');
+do $$
+begin
+  insert into familia_ajudas (familia_id, descricao, data, moedas)
+  values ('fa000000-0000-0000-0000-000000000009', 'Indevida', current_date, 5);
+  raise exception 'FALHOU: voluntário registrou ajuda';
+exception when insufficient_privilege then null;
+end $$;
+
+set request.jwt.claim.sub = '55555555-5555-5555-5555-555555555555';
+select espera(
+  (select count(*) from portal_boletins('cccccccc-0000-0000-0000-000000000002')) = 0
+  and (select count(*) from portal_acampamentos('cccccccc-0000-0000-0000-000000000002')) = 0,
+  'portal não mostra notas nem acampamentos de outra criança');
+reset role;
+
 \echo 'Todos os testes passaram.'
