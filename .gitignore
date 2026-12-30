@@ -48,3 +48,6 @@ next-env.d.ts
 
 # relatório do vitest gerado pelo rtk
 .vitest/
+
+# a chave que só fecha o backup é pública de propósito (docs/backup.md)
+!scripts/backup/chave-publica.pem
