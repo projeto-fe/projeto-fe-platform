@@ -31,8 +31,14 @@ Feita depois: `vinculos_da_equipe` marca voluntário ou remunerado, `fin_colabor
 salário (com ou sem acesso ao sistema) e `fin_gerar_folha` lança uma despesa por pessoa e por mês,
 sem repetir. Sem encargos, férias ou décimo terceiro calculados.
 
+## Contador
+
+Feito depois: aba com o mês escolhido (abre no mês anterior), onde se guarda o extrato do banco por
+conta (OFX, PDF, CSV, TXT, XLS ou XLSX, até 4 MB) e se baixam duas planilhas: os lançamentos e o
+resumo por conta e categoria. O resumo conta pelo dia em que o dinheiro se mexeu, para conferir com o
+extrato. O arquivo do banco é guardado como veio; o sistema não lê o conteúdo dele.
+
 ## O que ficou para depois
 
-Importação de
-planilha, exportar relatórios, anexar comprovante, rateio de um lançamento entre várias áreas e
-campanhas ou acampamentos como centro de custo.
+Importar os lançamentos do extrato e conciliar, importação de planilha, anexar comprovante, rateio de
+um lançamento entre várias áreas e campanhas ou acampamentos como centro de custo.

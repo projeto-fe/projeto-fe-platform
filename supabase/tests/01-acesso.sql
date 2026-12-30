@@ -1288,4 +1288,45 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- ----------------------------------------------------------------------------
+-- Extrato do banco e caixa do mês
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into fin_contas (id, nome, saldo_inicial) values
+  ('c0000000-0000-0000-0000-00000000000a', 'Conta do contador A', 10000),
+  ('c0000000-0000-0000-0000-00000000000b', 'Conta do contador B', 0);
+insert into fin_lancamentos (tipo, descricao, valor, data, vencimento, pago_em, conta_id, categoria_id)
+select x.tipo::tipo_de_lancamento, x.descricao, x.valor, x.dia, x.dia, x.dia,
+       'c0000000-0000-0000-0000-00000000000a', c.id
+  from (values
+    ('receita', 'Mês anterior', 500, date '2027-04-30'),
+    ('receita', 'Doação de maio', 2000, date '2027-05-10'),
+    ('despesa', 'Compra de maio', 700, date '2027-05-31'),
+    ('despesa', 'Mês seguinte', 100, date '2027-06-01')
+  ) as x (tipo, descricao, valor, dia)
+  join lateral (select id from fin_categorias where tipo = x.tipo::tipo_de_lancamento limit 1) c on true;
+insert into fin_transferencias (de_conta_id, para_conta_id, valor, data) values
+  ('c0000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000b', 300, '2027-05-15');
+select espera(
+  (select (saldo_inicial, entradas, saidas, saldo_final) = (10500, 2000, 1000, 11500)
+     from fin_caixa_do_mes('2027-05-20') where conta_id = 'c0000000-0000-0000-0000-00000000000a'),
+  'caixa do mês fecha: inicial, entradas, saídas e final');
+select espera(
+  (select sum(total) from fin_categorias_no_caixa('2027-05-01')) = 2700,
+  'categorias somam só o que se mexeu no mês');
+insert into fin_extratos_bancarios (conta_id, mes, nome_arquivo, caminho)
+  values ('c0000000-0000-0000-0000-00000000000a', '2027-05-01', 'maio.ofx', 'extratos/teste');
+
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select espera((select count(*) from fin_extratos_bancarios) = 0, 'coordenação não vê extrato do banco');
+do $$
+begin
+  insert into fin_extratos_bancarios (conta_id, mes, nome_arquivo, caminho)
+    values ('c0000000-0000-0000-0000-00000000000a', '2027-05-01', 'x.pdf', 'extratos/x');
+  raise exception 'FALHOU: enviou extrato sem acesso';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 \echo 'Todos os testes passaram.'
