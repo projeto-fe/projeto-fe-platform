@@ -88,8 +88,9 @@ não saiu. Sem `SUPABASE_SERVICE_ROLE_KEY` o build falha de propósito, porque a
 do ranking não teria como ser gerada. Sem `GEMINI_API_KEY` o ditado continua transcrevendo, só
 não sugere mais nada, os campos ficam sempre em branco para escolha manual.
 
-Migrações são aplicadas com `./scripts/db-push.sh <project-ref>`, que roda os testes antes e
-exige o alvo escrito à mão.
+Migrações são aplicadas pelo CI quando o PR entra na `main`, depois de todas as checagens
+([ADR 0019](docs/adr/0019-migracao-aplicada-pelo-ci.md)). O `./scripts/db-push.sh <project-ref>`
+fica para emergência: roda os testes antes e exige o alvo escrito à mão.
 
 ## Convenções
 

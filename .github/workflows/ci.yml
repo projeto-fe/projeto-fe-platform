@@ -1,0 +1,167 @@
+name: CI
+
+# Todo PR passa por aqui. No push em main, depois de tudo verde, o job do fim
+# aplica as migrações no banco de produção (ADR 0019).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # só PR cancela o run anterior: cortar uma migração no meio é pior que esperar
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # versões fixas: o mesmo commit tem que dar o mesmo resultado amanhã
+  SUPABASE_CLI_VERSION: "3.1.0"
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  codigo:
+    name: Tokens, lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+  banco:
+    name: Migrações do zero e regras de acesso
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Instalar o PostgreSQL 17, a versão do projeto
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: npm run test:db
+        env:
+          LC_ALL: C.UTF-8
+
+  mudancas:
+    name: Commits e migrações do PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Mensagens de commit no padrão
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ruins=$(git log --no-merges --format=%s "$BASE..$HEAD" \
+            | grep -vE '^(feat|fix|chore|docs|refactor|test|perf|ci|build|revert)(\([^)]+\))?!?: .+' || true)
+          if [ -n "$ruins" ]; then
+            echo "::error::Commits fora do padrão convencional:"
+            echo "$ruins"
+            exit 1
+          fi
+      - name: Migração destrutiva ou editada
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ALLOW_DESTRUCTIVE_MIGRATION: ${{ vars.ALLOW_DESTRUCTIVE_MIGRATION }}
+        run: node scripts/check-migration-safety.mjs --base "$BASE"
+
+  dependencias:
+    name: Vulnerabilidades em dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: npm audit --audit-level=high --omit=dev
+
+  segredos:
+    name: Segredos no histórico
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Instalar o gitleaks
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          sudo tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+      - run: gitleaks detect --source . --redact --no-banner --verbose
+
+  # O único check que a proteção da main precisa exigir.
+  ci-ok:
+    name: CI OK
+    needs: [codigo, build, banco, mudancas, dependencias, segredos]
+    # sem always() o job seria pulado numa falha, e pulado conta como aprovado
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTADOS: ${{ toJSON(needs) }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          falhas=$(echo "$RESULTADOS" | jq -r --arg evento "$EVENTO" 'to_entries
+            | map(select(.value.result != "success"
+                  and ((.key == "mudancas" and $evento != "pull_request") | not)))
+            | map("\(.key) = \(.value.result)") | join("; ")')
+          if [ -n "$falhas" ]; then
+            echo "::error::Não passaram: $falhas"
+            exit 1
+          fi
+
+  migrar:
+    name: Aplicar migrações em produção
+    needs: [ci-ok]
+    # !cancelled() porque o "mudancas" é pulado no push, e isso se propaga
+    if: ${{ !cancelled() && needs.ci-ok.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # guarda o segredo do banco; só a main pode usar
+    environment: banco-producao
+    concurrency:
+      group: banco-producao
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: supabase db push
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Falta o segredo SUPABASE_DB_URL no ambiente banco-producao."
+            exit 1
+          fi
+          supabase db push --yes --include-all --remote="$SUPABASE_DB_URL"
