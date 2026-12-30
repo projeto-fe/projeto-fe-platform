@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronLeft, ChevronRight, Download, Landmark, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Landmark, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -11,21 +11,24 @@ import { dataCurta, formatarValor, hojeEmSaoPaulo, mesValido, nomeDoMes, somarMe
 import { exigirFinanceiro } from "@/lib/sessao-do-financeiro";
 import { criarClienteDoServidor } from "@/lib/supabase/server";
 
+import { carregarOpcoes } from "../dados";
 import { PaginaDoFinanceiro } from "../pecas";
 import { excluirExtrato } from "./actions";
 import { resumoDoMes } from "./dados";
 import { EnviarExtrato } from "./envio";
+import { Exportar } from "./exportar";
+import { MAXIMO_DE_MESES } from "./tipos";
 
-export const metadata: Metadata = { title: "Contador" };
+export const metadata: Metadata = { title: "Relatórios" };
 
-export default async function Contador({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+export default async function Relatorios({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   await exigirFinanceiro();
-  // o contador recebe o mês que fechou, então abre no anterior
+  // relatório costuma ser do mês que fechou, então abre no anterior
   const mes = mesValido((await searchParams).mes ?? somarMeses(hojeEmSaoPaulo(), -1).slice(0, 7));
   const inicio = `${mes}-01`;
   const supabase = await criarClienteDoServidor();
 
-  const [{ contas, todasAsContas }, extratos] = await Promise.all([
+  const [{ contas, todasAsContas }, extratos, { opcoes }] = await Promise.all([
     resumoDoMes(supabase, inicio),
     supabase
       .from("fin_extratos_bancarios")
@@ -33,17 +36,41 @@ export default async function Contador({ searchParams }: { searchParams: Promise
       .eq("mes", inicio)
       .is("excluido_em", null)
       .order("enviado_em"),
+    carregarOpcoes(),
   ]);
   if (extratos.error) throw new Error("Não foi possível carregar os extratos.");
 
   const doBanco = todasAsContas.filter(
     (c) => c.tipo === "banco" && (c.ativo || extratos.data.some((e) => e.conta_id === c.id)),
   );
-  const mesVizinho = (passo: number) => `/financeiro/contador?mes=${somarMeses(inicio, passo).slice(0, 7)}`;
-  const relatorio = (tipo: string) => `/financeiro/contador/relatorio?mes=${mes}&tipo=${tipo}`;
+  const saldoDe = (id: string) => {
+    const c = contas.find((x) => x.conta_id === id);
+    return c && `Entrou ${formatarValor(c.entradas)} · saiu ${formatarValor(c.saidas)} · saldo final ${formatarValor(c.saldo_final)}`;
+  };
+  const mesVizinho = (passo: number) => `/financeiro/relatorios?mes=${somarMeses(inicio, passo).slice(0, 7)}`;
+  const atual = `${hojeEmSaoPaulo().slice(0, 7)}-01`;
+  const meses = Array.from({ length: MAXIMO_DE_MESES }, (_, i) => somarMeses(atual, -i).slice(0, 7)).map((m) => ({
+    value: m,
+    label: nomeDoMes(m),
+  }));
+  const semPrefixo = (lista: { value: string; label: string }[]) =>
+    lista.map((o) => ({ ...o, value: o.value.split(":")[1] }));
 
   return (
-    <PaginaDoFinanceiro atual="contador">
+    <PaginaDoFinanceiro atual="relatorios">
+      <Card>
+        <CardHeader>
+          <CardTitle>Exportar relatório</CardTitle>
+        </CardHeader>
+        <Exportar
+          meses={meses}
+          mesInicial={meses.some((m) => m.value === mes) ? mes : meses[0].value}
+          contas={semPrefixo([...opcoes.contas, ...opcoes.cartoes])}
+          categorias={[...opcoes.categorias.receita, ...opcoes.categorias.despesa]}
+          verbas={opcoes.verbas}
+        />
+      </Card>
+
       <div className="flex items-center justify-between gap-3">
         <Button asChild variant="outline" size="icon">
           <Link href={mesVizinho(-1)} aria-label="Mês anterior">
@@ -75,7 +102,10 @@ export default async function Contador({ searchParams }: { searchParams: Promise
               const arquivos = extratos.data.filter((e) => e.conta_id === conta.id);
               return (
                 <Linha key={conta.id} className="flex-wrap py-3">
-                  <LinhaTexto principal={conta.nome} secundario={arquivos.length ? undefined : "Sem extrato neste mês"} />
+                  <LinhaTexto
+                    principal={conta.nome}
+                    secundario={[saldoDe(conta.id), arquivos.length ? "" : "Sem extrato neste mês"].filter(Boolean).join(" · ")}
+                  />
                   <span className="ml-auto">
                     <EnviarExtrato contaId={conta.id} conta={conta.nome} mes={mes} />
                   </span>
@@ -84,7 +114,7 @@ export default async function Contador({ searchParams }: { searchParams: Promise
                       {arquivos.map((a) => (
                         <li key={a.id} className="flex items-center gap-2 text-sm">
                           <a
-                            href={`/financeiro/contador/extrato/${a.id}`}
+                            href={`/financeiro/relatorios/extrato/${a.id}`}
                             className="min-w-0 truncate font-semibold text-brand-ink underline"
                           >
                             {a.nome_arquivo}
@@ -114,40 +144,6 @@ export default async function Contador({ searchParams }: { searchParams: Promise
             })}
           </Lista>
         )}
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Relatórios para o contador</CardTitle>
-        </CardHeader>
-        {contas.length > 0 ? (
-          <Lista className="border-t border-line">
-            {contas.map((c) => (
-              <Linha key={c.conta_id}>
-                <LinhaTexto
-                  principal={c.nome}
-                  secundario={`Começou com ${formatarValor(c.saldo_inicial)} · entrou ${formatarValor(c.entradas)} · saiu ${formatarValor(c.saidas)}`}
-                />
-                <span className="ml-auto font-semibold tabular-nums">{formatarValor(c.saldo_final)}</span>
-              </Linha>
-            ))}
-          </Lista>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
-          <Button asChild>
-            <a href={relatorio("lancamentos")}>
-              <Download aria-hidden /> Lançamentos do mês
-            </a>
-          </Button>
-          <Button asChild variant="outline">
-            <a href={relatorio("resumo")}>
-              <Download aria-hidden /> Resumo por conta e categoria
-            </a>
-          </Button>
-          <span className="basis-full text-sm text-ink-muted">
-            Planilhas que abrem no Excel. Confira o saldo final de cada conta com o extrato antes de enviar.
-          </span>
-        </div>
       </Card>
     </PaginaDoFinanceiro>
   );

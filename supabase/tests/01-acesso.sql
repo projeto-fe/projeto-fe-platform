@@ -1330,6 +1330,39 @@ end $$;
 reset role;
 
 -- ----------------------------------------------------------------------------
+-- Lançar pelo extrato
+-- ----------------------------------------------------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into fin_lancamentos (id, tipo, descricao, valor, data, vencimento, categoria_id)
+  select 'e0000000-0000-0000-0000-000000000001', 'despesa', 'Em aberto', 900, '2027-07-01', '2027-07-01', id
+    from fin_categorias where tipo = 'despesa' limit 1;
+create temp table linhas as
+  select jsonb_build_array(jsonb_build_object(
+           'tipo', 'despesa', 'descricao', 'Do extrato', 'valor', 250, 'data', '2027-07-02',
+           'categoria_id', id, 'importado_id', 'linha-1')) as novos,
+         '[{"id":"e0000000-0000-0000-0000-000000000001","data":"2027-07-03","importado_id":"linha-2"}]'::jsonb as baixas
+    from fin_categorias where tipo = 'despesa' limit 1;
+select espera(
+  (select fin_importar_extrato('c0000000-0000-0000-0000-00000000000a', novos, baixas) from linhas) = 2,
+  'extrato cria o novo e dá baixa no que estava em aberto');
+select espera(
+  (select fin_importar_extrato('c0000000-0000-0000-0000-00000000000a', novos, baixas) from linhas) = 0,
+  'o mesmo extrato não entra duas vezes');
+select espera(
+  (select pago_em from fin_lancamentos where id = 'e0000000-0000-0000-0000-000000000001') = '2027-07-03',
+  'a baixa usa a data do extrato');
+
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$
+begin
+  perform fin_importar_extrato('c0000000-0000-0000-0000-00000000000a', '[]', '[]');
+  raise exception 'FALHOU: importou extrato sem acesso';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+-- ----------------------------------------------------------------------------
 -- Inscrição em atividade pelo portal
 -- ----------------------------------------------------------------------------
 insert into areas (id, nome, tipo) values ('e0000000-0000-0000-0000-000000000001', 'Área das inscrições', 'area');

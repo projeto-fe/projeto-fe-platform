@@ -46,7 +46,7 @@ export async function enviarExtrato(dados: FormData): Promise<{ erro?: string }>
   }
 
   await registrarAuditoria({ atorId: pessoa.id, acao: "enviou extrato do banco", entidade: "fin_contas", entidadeId: conta_id, sensivel: true });
-  revalidatePath("/financeiro/contador");
+  revalidatePath("/financeiro/relatorios");
   return {};
 }
 
@@ -63,5 +63,5 @@ export async function excluirExtrato(dados: FormData) {
   if (error) throw new Error(error.message);
 
   await registrarAuditoria({ atorId: pessoa.id, acao: "excluiu extrato do banco", entidade: "fin_extratos_bancarios", entidadeId: id, sensivel: true });
-  revalidatePath("/financeiro/contador");
+  revalidatePath("/financeiro/relatorios");
 }

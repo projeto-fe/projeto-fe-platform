@@ -27,19 +27,26 @@ export function DialogoDeFormulario({
   titulo,
   acao,
   rotulo = "Salvar",
+  aberto: controlado,
+  aoMudar,
   children,
 }: {
-  gatilho: React.ReactNode;
+  /** Ausente quando quem abre é outra coisa, como um item de menu. */
+  gatilho?: React.ReactNode;
   titulo: string;
   acao: Acao;
   rotulo?: string;
+  aberto?: boolean;
+  aoMudar?: (aberto: boolean) => void;
   children: React.ReactNode;
 }) {
-  const [aberto, setAberto] = React.useState(false);
+  const [interno, setInterno] = React.useState(false);
+  const aberto = controlado ?? interno;
+  const setAberto = aoMudar ?? setInterno;
 
   return (
     <Dialogo open={aberto} onOpenChange={setAberto}>
-      <DialogoGatilho asChild>{gatilho}</DialogoGatilho>
+      {gatilho ? <DialogoGatilho asChild>{gatilho}</DialogoGatilho> : null}
       <DialogoConteudo largura="lg">
         <Formulario titulo={titulo} acao={acao} rotulo={rotulo} aoConcluir={() => setAberto(false)}>
           {children}
