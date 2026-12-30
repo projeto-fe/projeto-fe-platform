@@ -1,16 +1,14 @@
 import {
-  Bell,
-  Home,
-  Star,
-  Users,
+  CalendarDays,
+  UserRoundGroup,
+  LayoutDashboard,
   Network,
   ShieldCheck,
-  CalendarDays,
-  UserCheck,
+  Store,
   Tent,
+  Trophy,
+  UsersRound,
   Wallet,
-  House,
-  ShoppingBasket,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,7 +18,7 @@ export type ItemDeNavegacao = {
   /** Nome curto para a barra inferior no celular. */
   rotuloCurto: string;
   icone: LucideIcon;
-  grupo: "operacao" | "administracao";
+  grupo: "geral" | "operacao" | "administracao";
   /** Só administrador enxerga. */
   somenteAdmin?: boolean;
   /** Só administração e coordenação enxergam. */
@@ -29,29 +27,28 @@ export type ItemDeNavegacao = {
   somenteFinanceiro?: boolean;
   /** Fixo na barra inferior do celular (cabem quatro); o resto fica em "Mais". */
   noCelular?: boolean;
-  /** Só na barra do celular: no desktop o item vive no menu da conta. */
-  somenteCelular?: boolean;
+  /** Ainda não está pronto: continua clicável, com a etiqueta "Em breve". */
+  emBreve?: boolean;
 };
 
+// Avisos e a conta não entram aqui: são do usuário, não uma área do sistema.
+// Vivem no rodapé da barra lateral (desktop) e no topo (celular).
 export const NAVEGACAO: ItemDeNavegacao[] = [
-  { href: "/", rotulo: "Início", rotuloCurto: "Início", icone: Home, grupo: "operacao", noCelular: true },
-  { href: "/criancas", rotulo: "Crianças", rotuloCurto: "Crianças", icone: Users, grupo: "operacao", noCelular: true },
-  { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Star, grupo: "operacao", noCelular: true },
+  { href: "/", rotulo: "Início", rotuloCurto: "Início", icone: LayoutDashboard, grupo: "geral", noCelular: true },
+  { href: "/criancas", rotulo: "Crianças", rotuloCurto: "Crianças", icone: UsersRound, grupo: "operacao", noCelular: true },
+  { href: "/jogai", rotulo: "IDE JOGAI", rotuloCurto: "JOGAI", icone: Trophy, grupo: "operacao", noCelular: true },
   { href: "/calendario", rotulo: "Calendário", rotuloCurto: "Calendário", icone: CalendarDays, grupo: "operacao", noCelular: true },
-  { href: "/avisos", rotulo: "Avisos", rotuloCurto: "Avisos", icone: Bell, grupo: "operacao" },
   { href: "/acampamentos", rotulo: "Acampamentos", rotuloCurto: "Acampar", icone: Tent, grupo: "operacao" },
-  { href: "/familias", rotulo: "Famílias", rotuloCurto: "Famílias", icone: House, grupo: "operacao", somenteGestao: true },
-  { href: "/mercadinho", rotulo: "Mercadinho", rotuloCurto: "Mercadinho", icone: ShoppingBasket, grupo: "operacao", somenteGestao: true },
+  { href: "/familias", rotulo: "Famílias", rotuloCurto: "Famílias", icone: UserRoundGroup, grupo: "operacao", somenteGestao: true },
   { href: "/financeiro", rotulo: "Financeiro", rotuloCurto: "Financeiro", icone: Wallet, grupo: "administracao", somenteFinanceiro: true },
+  { href: "/mercadinho", rotulo: "Mercadinho", rotuloCurto: "Mercadinho", icone: Store, grupo: "administracao", somenteGestao: true, emBreve: true },
   { href: "/estrutura", rotulo: "Estrutura", rotuloCurto: "Estrutura", icone: Network, grupo: "administracao" },
-  { href: "/acessos", rotulo: "Acessos das famílias", rotuloCurto: "Acessos", icone: UserCheck, grupo: "administracao", somenteGestao: true },
-  { href: "/pessoas", rotulo: "Pessoas e acessos", rotuloCurto: "Pessoas", icone: ShieldCheck, grupo: "administracao", somenteAdmin: true },
-  // Conta saiu da barra do celular para abrir vaga ao calendário. No
-  // celular, conta e saída agora vivem no avatar do topo (ver AppShell);
-  // no desktop continuam no menu do rodapé da barra lateral.
+  // Gestão entra: coordenação vê só a aba das famílias, a da equipe é do admin.
+  { href: "/pessoas", rotulo: "Pessoas e acessos", rotuloCurto: "Pessoas", icone: ShieldCheck, grupo: "administracao", somenteGestao: true },
 ];
 
-export const ROTULO_DO_GRUPO: Record<ItemDeNavegacao["grupo"], string> = {
-  operacao: "Operação",
-  administracao: "Administração",
-};
+export const GRUPOS: { id: ItemDeNavegacao["grupo"]; rotulo: string | null }[] = [
+  { id: "geral", rotulo: null },
+  { id: "operacao", rotulo: "Operação" },
+  { id: "administracao", rotulo: "Administração" },
+];

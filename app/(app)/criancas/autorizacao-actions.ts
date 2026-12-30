@@ -49,6 +49,6 @@ export async function decidirAutorizacao(_: Estado, dados: FormData): Promise<Es
   });
   notificar("push_destinos_da_autorizacao", { p_envio: envio });
   revalidatePath(`/criancas/${data}`);
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
   return { sucesso: aprovar === "sim" ? "Autorização registrada." : "Envio recusado." };
 }

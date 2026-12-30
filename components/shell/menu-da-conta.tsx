@@ -29,7 +29,7 @@ export function MenuDaConta({
         className={
           compacto
             ? "rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            : "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left outline-none transition-colors hover:bg-surface-raised/70 focus-visible:ring-2 focus-visible:ring-brand data-[state=open]:bg-surface-raised"
+            : "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left outline-none transition-colors hover:bg-surface-sunken/60 focus-visible:ring-2 focus-visible:ring-brand data-[state=open]:bg-surface-sunken"
         }
       >
         <Iniciais nome={nome} foto={foto} tom="inverso" />

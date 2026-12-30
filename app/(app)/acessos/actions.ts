@@ -164,7 +164,7 @@ export async function aprovarPedido(
     sensivel: true,
   });
 
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
   revalidatePath("/criancas");
 
   const acesso = await liberarAcesso(pessoa.id, {
@@ -194,7 +194,7 @@ export async function recusarPedido(dados: FormData) {
     entidadeId: id,
     sensivel: true,
   });
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
 }
 
 const responsavel = z.object({
@@ -218,7 +218,7 @@ export async function convidarResponsavel(
   if (!analise.success) return { erro: analise.error.issues[0]?.message ?? "Confira os campos." };
 
   const resultado = await liberarAcesso(pessoa.id, { tipo: "responsavel", ...analise.data });
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
   return resultado;
 }
 
@@ -248,7 +248,7 @@ export async function reenviarConvite(
 
   // O antigo só sai depois que o novo existe.
   if (!resultado.erro) await supabase.from("convites_portal").delete().eq("id", convite.id);
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
   return resultado;
 }
 
@@ -270,5 +270,5 @@ export async function alternarAcessoDoPortal(dados: FormData) {
     entidadeId: id,
     sensivel: true,
   });
-  revalidatePath("/acessos");
+  revalidatePath("/pessoas");
 }

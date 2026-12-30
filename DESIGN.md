@@ -206,14 +206,14 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     padding: "0 10px"
-    height: "36px"
+    height: "32px"
   nav-item-active:
-    backgroundColor: "{colors.surface-raised}"
+    backgroundColor: "{colors.surface-sunken}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     padding: "0 10px"
-    height: "36px"
+    height: "32px"
   dialog:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink}"
@@ -234,9 +234,9 @@ components:
 
 **Creative North Star: "A prancheta da quadra"**
 
-O portal é uma ferramenta de operar, não de impressionar. A cena que decide tudo é o voluntário com o celular na quadra de dia e a coordenação à mesa à noite: a interface precisa ser lida de relance, com números que alinham e rótulos que não pedem interpretação. Por isso a cor é contida (neutros com viés navy, nunca cinza puro), a tipografia é uma escala fixa em rem (11 a 36 px) e a marca laranja aparece como acento raro: foco, item ativo, primeiro lugar do ranking e o botão de lançar ponto.
+O portal é uma ferramenta de operar, não de impressionar. A cena que decide tudo é o voluntário com o celular na quadra de dia e a coordenação à mesa à noite: a interface precisa ser lida de relance, com números que alinham e rótulos que não pedem interpretação. Por isso a cor é contida (neutros com viés navy, nunca cinza puro), a tipografia é uma escala fixa em rem (11 a 36 px) e a marca laranja aparece como acento raro: foco, primeiro lugar do ranking e o botão de lançar ponto.
 
-A profundidade vem de três planos de superfície empilhados, não de sombra dramática: a barra lateral fica um degrau abaixo do conteúdo, o conteúdo um degrau abaixo dos painéis. Um painel nunca fica dentro de outro. Lista, tabela e formulário moram dentro do painel encostados na borda, separados por fio. Isso é o que deixa uma tela com quatro indicadores, um ranking e um formulário parecer uma coisa só.
+A profundidade vem de três planos de superfície empilhados, não de sombra dramática: a barra lateral é branca e se separa por um fio, o conteúdo fica um degrau abaixo dos painéis. Um painel nunca fica dentro de outro. Lista, tabela e formulário moram dentro do painel encostados na borda, separados por fio. Isso é o que deixa uma tela com quatro indicadores, um ranking e um formulário parecer uma coisa só.
 
 Duas superfícies fogem da regra de propósito: a capa de entrada (login e convite) e o ranking público vivem sobre o navy da marca e não invertem com o tema, porque a identidade do Instituto precisa ser a mesma para quem chega, venha a pessoa com o sistema em claro ou em escuro. O tema escuro do app, esse sim, segue o sistema e redefine só a camada semântica de tokens.
 
@@ -253,7 +253,7 @@ Duas superfícies fogem da regra de propósito: a capa de entrada (login e convi
 Neutros frios com viés navy formam a base; o laranja da marca entra só onde precisa chamar a mão, e as cores de estado vêm em par (preenchimento e tinta legível).
 
 ### Primary
-- **Laranja da marca** (`--brand`, `#f05a28`): foco (`:focus-visible` e anel de controle), ícone do item de navegação ativo, posição 1 do ranking, barra proporcional de pontos, caixa marcada, interruptor ligado, asterisco de campo obrigatório, a palavra "FÉ" no lockup e o botão `variant="brand"` (lançar ponto). No tema escuro sobe para `#ff8a4c` para manter contraste sobre o ink.
+- **Laranja da marca** (`--brand`, `#f05a28`): foco (`:focus-visible` e anel de controle), posição 1 do ranking, barra proporcional de pontos, caixa marcada, interruptor ligado, asterisco de campo obrigatório, a palavra "FÉ" no lockup e o botão `variant="brand"` (lançar ponto). No tema escuro sobe para `#ff8a4c` para manter contraste sobre o ink.
 - **Laranja de hover** (`--brand-hover`, `#d14418`): só o hover do botão de marca.
 - **Laranja suave** (`--brand-soft`, `#fdede6`): fundo de opção selecionada (cartão de motivo, `OpcaoMarcavel`), anel de foco de controle (`ring-brand-soft`), etiqueta de marca, pílula do item ativo na barra inferior, posições 2 e 3 do ranking.
 - **Laranja de texto** (`--brand-ink`, `#d14418`): texto de link dentro de prosa e da etiqueta de marca. É a variante legível; `--brand` puro não vira texto pequeno.
@@ -268,16 +268,16 @@ Neutros frios com viés navy formam a base; o laranja da marca entra só onde pr
 - **Atenção** (`--warning` `#d97706`, `--warning-strong` `#b45309`, `--warning-soft` `#fdf3e3`): indicador "Sem termo de autorização" quando maior que zero, aviso de atenção no formulário.
 
 ### Neutral
-- **Painel** (`--surface-raised`, `#ffffff`): fundo de card, controle, diálogo, toast, menu e item de navegação ativo. Plano mais alto.
+- **Painel** (`--surface-raised`, `#ffffff`): fundo de card, controle, diálogo, toast, menu e barra lateral. Plano mais alto.
 - **Conteúdo** (`--surface`, `#f6f8fb`): fundo do `body`, rodapé de card e diálogo, hover de linha de tabela.
-- **Navegação e recuo** (`--surface-nav` e `--surface-sunken`, ambos `#edf1f7`): barra lateral, botão `subtle`, etiqueta neutra, avatar neutro, fundo de controle desabilitado, ícone do estado vazio.
+- **Navegação e recuo** (`--surface-nav` e `--surface-sunken`, ambos `#edf1f7`): item de navegação ativo, botão `subtle`, etiqueta neutra, avatar neutro, fundo de controle desabilitado, ícone do estado vazio.
 - **Inverso** (`--surface-inverse`, `#1f2a44`): avatar da pessoa logada no menu da conta.
 - **Tinta** (`--ink`, `#1f2a44`): texto principal. **Tinta apagada** (`--ink-muted`, `#626b7d`): descrição, rótulo de indicador, texto secundário, cabeçalho de tabela, placeholder. **Tinta sutil** (`--ink-subtle`, `#8d97aa`): ícone decorativo, chevron, ponto de etiqueta neutra. **Tinta tênue** (`--ink-faint`, `#c3cddc`): reservada, sem uso em componente hoje.
 - **Fio** (`--line`, `#dde4ee`): borda de card, divisor de lista e tabela, borda de etiqueta outline. **Fio forte** (`--line-strong`, `#c3cddc`): borda de controle e do botão outline, trilho do interruptor, barra de rolagem.
 - **Véu** (`--scrim`, `rgb(20 28 47 / 55%)`): atrás de diálogo e confirmação, com desfoque de 2px.
 
 ### Named Rules
-**A regra do acento.** A marca laranja aparece em foco, item ativo, posição 1 do ranking e no botão de lançar ponto. A ação primária comum usa `--action` (tinta navy). Se um botão laranja aparecer fora do IDE JOGAI, está errado.
+**A regra do acento.** A marca laranja aparece em foco, posição 1 do ranking e no botão de lançar ponto. A ação primária comum usa `--action` (tinta navy). Se um botão laranja aparecer fora do IDE JOGAI, está errado.
 
 **A regra da cor só em tokens.css.** Componente nunca escreve cor literal. Cor nova exige primitivo em `app/tokens.css` mais um nome semântico, e o CI recusa o build com hex ou função de cor fora dali. `lib/brand.ts` é a única exceção, para themeColor, manifest e HTML de e-mail.
 
@@ -311,7 +311,7 @@ Neutros frios com viés navy formam a base; o laranja da marca entra só onde pr
 
 ## Layout
 
-Grade de dois planos no desktop: barra lateral fixa de 256px (`--sidebar-w`) em `--surface-nav`, conteúdo ao lado com largura máxima de 1120px (`--content-w`) centralizado. `CabecalhoDaPagina` e `CorpoDaPagina` partilham a mesma largura: padding horizontal de 16px no celular e 32px em `md`, vertical de 20px e 24px. No celular a barra lateral desaparece e uma barra inferior fixa de cinco destinos assume, com `pb-20` no conteúdo para não cobrir o fim da página e `env(safe-area-inset-bottom)` respeitado.
+Grade de dois planos no desktop: barra lateral fixa de 256px (`--sidebar-w`) em `--surface-raised`, conteúdo ao lado com largura máxima de 1120px (`--content-w`) centralizado. `CabecalhoDaPagina` e `CorpoDaPagina` partilham a mesma largura: padding horizontal de 16px no celular e 32px em `md`, vertical de 20px e 24px. No celular a barra lateral desaparece e uma barra inferior fixa de cinco destinos assume, com `pb-20` no conteúdo para não cobrir o fim da página e `env(safe-area-inset-bottom)` respeitado.
 
 Pontos de quebra são os padrões do Tailwind 4: `sm` 640px (diálogo deixa de ser folha e centraliza, barra proporcional aparece, grade de motivos vira duas colunas), `md` 768px (barra lateral, colunas de tabela secundárias, seção de formulário em duas colunas com 220px para o texto) e `lg` 1024px (faixa de resumo em quatro colunas, início em `1.5fr 1fr`, IDE JOGAI em duas colunas iguais).
 
@@ -324,7 +324,7 @@ Densidade de linha: lista e cabeçalho de card com altura mínima de 52px (`min-
 Híbrido com o plano na frente: a profundidade principal vem dos três planos de superfície (`--surface-nav` abaixo, `--surface` no meio, `--surface-raised` em cima) e do fio (`--line`) que separa tudo. A sombra é uma confirmação discreta do plano, derivada do navy da marca com alfa baixo, e só cresce quando o elemento sai do fluxo (menu, toast, diálogo). No tema escuro as sombras trocam para preto com alfa maior, porque sombra navy some sobre ink.
 
 ### Shadow Vocabulary
-- **Card** (`box-shadow: 0 1px 2px rgb(31 42 68 / 4%), 0 1px 3px rgb(31 42 68 / 6%)`): painel, controle de formulário, botão primário, outline, brand e destrutivo, item de navegação ativo, polegar do interruptor, caixa de marcar. É quase invisível de propósito.
+- **Card** (`box-shadow: 0 1px 2px rgb(31 42 68 / 4%), 0 1px 3px rgb(31 42 68 / 6%)`): painel, controle de formulário, botão primário, outline, brand e destrutivo, polegar do interruptor, caixa de marcar. É quase invisível de propósito.
 - **Pop** (`box-shadow: 0 12px 32px -12px rgb(31 42 68 / 22%), 0 2px 6px rgb(31 42 68 / 10%)`): menu suspenso, lista do select, toast. Elemento que flutua sobre o conteúdo sem véu.
 - **Modal** (`box-shadow: 0 24px 64px -16px rgb(31 42 68 / 22%), 0 4px 12px rgb(31 42 68 / 10%)`): diálogo e confirmação, sempre com `--scrim` e `backdrop-blur` de 2px atrás.
 
@@ -380,7 +380,7 @@ Firmes e baixos: altura fixa, peso 600, transição de 150ms em `--ease` e leve 
 - **Aviso de formulário:** bloco com cantos de 10px, `px-3.5 py-3`, ícone de 16px à esquerda, tons `erro`, `sucesso`, `atencao` (par `-soft`/`-strong`) e `info` (`--surface-sunken`/`--ink-muted`).
 
 ### Navigation
-- **Barra lateral (desktop, `md` para cima):** 256px, `--surface-nav`, fio à direita. Logo com padding de 20px em cima. Grupos rotulados em 0.6875rem peso 600 `--ink-muted` com tracking 0.025em, caixa de frase. Item de 36px, cantos de 10px, texto 0.8125rem peso 600, ícone de 18px em `--ink-subtle`; hover em `--surface-raised` a 60% com texto `--ink`; ativo em `--surface-raised` com `shadow-card`, texto `--ink`, ícone em `--brand` com traço 2.25. Foco em anel de 2px `--brand`. Menu da conta no rodapé com avatar inverso, nome e papel, abrindo para cima em `--surface-raised` com `shadow-pop`.
+- **Barra lateral (desktop, `md` para cima):** 256px, `--surface-raised` (branco no claro), fio à direita. Logo com padding de 20px em cima. Início solto no topo, depois os grupos "Operação" e "Administração" rotulados em 0.6875rem peso 400 `--ink-muted`. Item de 32px, cantos de 10px, texto 0.8125rem peso 400, ícone de 17px em traço 1.75 na cor do texto; hover em `--surface-sunken` a 60% com texto `--ink`; ativo em `--surface-sunken`, sem sombra nem laranja, texto e ícone `--ink` e peso 600. Área ainda não pronta leva o texto "Em breve" à direita e continua clicável. Rodapé separado por fio: menu da conta e, ao lado, o sino dos avisos com o número de não lidos.
 - **Barra inferior (celular):** fixa, cinco colunas, `--surface-raised` a 95% com `backdrop-blur`, fio em cima, `safe-area-inset-bottom`. Item com ícone de 20px dentro de pílula de 48 por 28px (ativa em `--brand-soft` com ícone `--brand`) e rótulo curto 0.6875rem peso 600.
 - **Cabeçalho de página:** título em Poppins 1.375rem (1.75rem em `md`), uma frase de contexto até 64ch em `--ink-muted`, ação principal à direita, link de voltar com chevron em tela filha. No celular ganha fundo `--surface-raised`, fio embaixo e o símbolo compacto da marca.
 
@@ -403,7 +403,7 @@ Três animações nomeadas em `globals.css`, todas com `--ease` (`cubic-bezier(0
 
 ### Do:
 - **Do** consumir só token semântico (`bg-surface-raised`, `text-ink-muted`, `border-line`); cor nova nasce em `app/tokens.css` como primitivo mais nome semântico, e o CI recusa o resto.
-- **Do** usar `--action` no botão primário comum e reservar `variant="brand"` para lançar ponto; a marca fica em foco, item ativo, posição 1 e nas seleções em `--brand-soft`.
+- **Do** usar `--action` no botão primário comum e reservar `variant="brand"` para lançar ponto; a marca fica em foco, posição 1 e nas seleções em `--brand-soft`.
 - **Do** manter os três planos: barra lateral em `--surface-nav`, corpo em `--surface`, painel em `--surface-raised`, recuo interno em `--surface-sunken`.
 - **Do** usar Poppins (`font-display`) só em título de página, número do `Indicador`, lockup e manchete de login e ranking, sempre com `tracking-tight` e peso 600.
 - **Do** escrever rótulo em caixa de frase com peso 600 e 0.8125rem; texto de apoio em 0.75rem `--ink-muted`.
