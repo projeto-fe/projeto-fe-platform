@@ -7,6 +7,7 @@ const ABAS = [
   { id: "carteira", rotulo: "Contas e cartões", href: "/financeiro/carteira" },
   { id: "folha", rotulo: "Folha", href: "/financeiro/folha" },
   { id: "verbas", rotulo: "Verbas", href: "/financeiro/verbas" },
+  { id: "contador", rotulo: "Contador", href: "/financeiro/contador" },
   { id: "cadastros", rotulo: "Cadastros", href: "/financeiro/cadastros" },
 ];
 

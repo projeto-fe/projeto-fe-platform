@@ -29,6 +29,13 @@ export async function enviarArquivo(caminho: string, arquivo: File): Promise<Res
   return {};
 }
 
+/** Grava sem conferir nada: quem chama já validou tipo, tamanho e permissão. */
+export async function guardarArquivo(caminho: string, arquivo: File, tipo: string): Promise<ResultadoDoEnvio> {
+  const admin = criarClienteAdministrativo();
+  const { error } = await admin.storage.from(BUCKET).upload(caminho, arquivo, { contentType: tipo });
+  return error ? { erro: "Não foi possível enviar o arquivo. Tente de novo." } : {};
+}
+
 export async function existeArquivo(caminho: string) {
   const admin = criarClienteAdministrativo();
   const partes = caminho.split("/");
