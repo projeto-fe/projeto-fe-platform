@@ -7,7 +7,7 @@ import * as React from "react";
 
 import { Logo } from "@/components/marca/logo";
 import { MenuDaConta } from "@/components/shell/menu-da-conta";
-import { NAVEGACAO, ROTULO_DO_GRUPO } from "@/components/shell/navegacao";
+import { GRUPOS, NAVEGACAO, type ItemDeNavegacao } from "@/components/shell/navegacao";
 import {
   Dialogo,
   DialogoCabecalho,
@@ -44,11 +44,57 @@ function ConteudoDoAlvo({ icone: Icone, rotulo, ativo }: { icone: LucideIcon; ro
   );
 }
 
-function Contador({ n }: { n: number }) {
+function EmBreve() {
   return (
-    <span className="ml-auto min-w-5 rounded-full bg-brand-soft px-1.5 text-center text-2xs font-semibold text-brand-ink tabular-nums">
-      {n}
+    <span className="ml-auto text-2xs text-ink-muted">
+      Em breve
     </span>
+  );
+}
+
+function ItemDaBarra({ item, ativo }: { item: ItemDeNavegacao; ativo: boolean }) {
+  const Icone = item.icone;
+  return (
+    <Link
+      href={item.href}
+      aria-current={ativo ? "page" : undefined}
+      className={cn(
+        "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand",
+        ativo
+          ? "bg-surface-sunken font-semibold text-ink"
+          : "text-ink-muted hover:bg-surface-sunken/60 hover:text-ink",
+      )}
+    >
+      <Icone className={cn("size-[17px] shrink-0", ativo && "text-ink")} strokeWidth={1.75} aria-hidden />
+      <span className="truncate">{item.rotulo}</span>
+      {item.emBreve ? <EmBreve /> : null}
+    </Link>
+  );
+}
+
+/** Sino ao lado da conta: aviso é notificação, não área do sistema. */
+function Sino({ avisos, ativo, className }: { avisos?: number; ativo: boolean; className?: string }) {
+  return (
+    <Link
+      href="/avisos"
+      aria-current={ativo ? "page" : undefined}
+      aria-label={avisos ? `Avisos, ${avisos} não lidos` : "Avisos"}
+      className={cn(
+        "relative grid shrink-0 place-items-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand",
+        ativo ? "bg-surface-sunken text-ink" : "text-ink-muted hover:bg-surface-sunken/60 hover:text-ink",
+        className,
+      )}
+    >
+      <Bell className="size-[18px]" strokeWidth={1.75} aria-hidden />
+      {avisos ? (
+        <span
+          className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-brand px-1 text-center text-2xs leading-4 font-semibold text-action-ink tabular-nums"
+          aria-hidden
+        >
+          {avisos > 9 ? "9+" : avisos}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
@@ -62,7 +108,6 @@ export function AppShell({ usuario, children }: Props) {
   const permitidos = NAVEGACAO.filter(
     (i) => (!i.somenteAdmin || usuario.isAdmin) && (!i.somenteGestao || usuario.gestao) && (!i.somenteFinanceiro || usuario.financeiro),
   );
-  const itens = permitidos.filter((i) => !i.somenteCelular);
   const noCelular = permitidos.filter((i) => i.noCelular).slice(0, 4);
   const emMais = permitidos.filter((i) => !noCelular.includes(i));
   const [maisAberto, setMaisAberto] = React.useState(false);
@@ -71,55 +116,36 @@ export function AppShell({ usuario, children }: Props) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
       {/* Barra lateral: só no desktop. No celular, a barra inferior assume. */}
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-surface-nav md:flex md:flex-col">
-        <div className="px-5 pt-5 pb-4">
+      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-surface-raised md:flex md:flex-col">
+        <div className="px-5 pt-5 pb-5">
           <Link href="/" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <Logo />
           </Link>
         </div>
 
-        <nav aria-label="Principal" className="flex flex-1 flex-col gap-5 px-3 pt-1">
-          {(["operacao", "administracao"] as const).map((grupo) => {
-            const doGrupo = itens.filter((i) => i.grupo === grupo);
+        <nav aria-label="Principal" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-1">
+          {GRUPOS.map((grupo) => {
+            const doGrupo = permitidos.filter((i) => i.grupo === grupo.id);
             if (doGrupo.length === 0) return null;
 
             return (
-              <div key={grupo} className="flex flex-col gap-0.5">
-                <span className="px-2.5 pb-1.5 text-2xs font-semibold tracking-wide text-ink-muted">
-                  {ROTULO_DO_GRUPO[grupo]}
-                </span>
-                {doGrupo.map((item) => {
-                  const ativo = estaAtivo(item.href, caminho);
-                  const Icone = item.icone;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={ativo ? "page" : undefined}
-                      className={cn(
-                        "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand",
-                        ativo
-                          ? "bg-surface-raised text-ink shadow-card"
-                          : "text-ink-muted hover:bg-surface-raised/60 hover:text-ink",
-                      )}
-                    >
-                      <Icone
-                        className={cn("size-[18px] shrink-0", ativo ? "text-brand" : "text-ink-subtle")}
-                        strokeWidth={ativo ? 2.25 : 2}
-                        aria-hidden
-                      />
-                      {item.rotulo}
-                      {item.href === "/avisos" && usuario.avisos ? <Contador n={usuario.avisos} /> : null}
-                    </Link>
-                  );
-                })}
+              <div key={grupo.id} className="flex flex-col gap-0.5">
+                {grupo.rotulo ? (
+                  <span className="px-2.5 pb-1 text-2xs text-ink-muted">{grupo.rotulo}</span>
+                ) : null}
+                {doGrupo.map((item) => (
+                  <ItemDaBarra key={item.href} item={item} ativo={estaAtivo(item.href, caminho)} />
+                ))}
               </div>
             );
           })}
         </nav>
 
-        <div className="p-3">
-          <MenuDaConta usuarioId={usuario.id} nome={usuario.nome} papel={usuario.papel} />
+        <div className="flex items-center gap-1 border-t border-line p-3">
+          <div className="min-w-0 flex-1">
+            <MenuDaConta usuarioId={usuario.id} nome={usuario.nome} papel={usuario.papel} />
+          </div>
+          <Sino avisos={usuario.avisos} ativo={estaAtivo("/avisos", caminho)} className="size-9 rounded-md" />
         </div>
       </aside>
 
@@ -130,19 +156,12 @@ export function AppShell({ usuario, children }: Props) {
             barra de status/Dynamic Island de propósito, então esta barra
             precisa reservar esse espaço, senão a logo fica espremida ao
             lado do relógio do aparelho. */}
-        <div className="flex items-center justify-between border-b border-line bg-surface-nav px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 md:hidden">
+        <div className="flex items-center justify-between border-b border-line bg-surface-raised px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 md:hidden">
           <Link href="/" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <Logo compacto />
           </Link>
           <div className="flex items-center gap-2">
-            <Link
-              href="/avisos"
-              aria-label={usuario.avisos ? `Avisos, ${usuario.avisos} não lidos` : "Avisos"}
-              className="relative grid size-11 place-items-center rounded-full text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <Bell className="size-5" aria-hidden />
-              {usuario.avisos ? <span className="absolute top-2 right-2 size-2.5 rounded-full bg-brand" aria-hidden /> : null}
-            </Link>
+            <Sino avisos={usuario.avisos} ativo={estaAtivo("/avisos", caminho)} className="size-11 rounded-full" />
             <MenuDaConta usuarioId={usuario.id} nome={usuario.nome} papel={usuario.papel} compacto />
           </div>
         </div>
@@ -188,6 +207,7 @@ export function AppShell({ usuario, children }: Props) {
                     >
                       <Icone className={cn("size-5", ativo ? "text-brand" : "text-ink-subtle")} aria-hidden />
                       {item.rotulo}
+                      {item.emBreve ? <EmBreve /> : null}
                     </Link>
                   );
                 })}

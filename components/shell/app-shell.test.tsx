@@ -6,7 +6,7 @@ import { AppShell } from "./app-shell";
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/app/(app)/conta/actions", () => ({ sair: vi.fn() }));
 
-const admin = { id: "11111111-1111-1111-1111-111111111111", nome: "Matheus Rezende", papel: "Administrador", isAdmin: true };
+const admin = { id: "11111111-1111-1111-1111-111111111111", nome: "Matheus Rezende", papel: "Administrador", isAdmin: true, gestao: true };
 const voluntario = { id: "22222222-2222-2222-2222-222222222222", nome: "Rafael Nogueira", papel: "Voluntário", isAdmin: false };
 
 function barraLateral() {
@@ -49,6 +49,25 @@ describe("AppShell", () => {
     expect(within(barraLateral()).queryByRole("link", { name: "Minha conta" })).toBeNull();
   });
 
+  it("leva os avisos para o sino, fora da lista de navegação", () => {
+    render(
+      <AppShell usuario={{ ...voluntario, avisos: 3 }}>
+        <span />
+      </AppShell>,
+    );
+    expect(within(barraLateral()).getByRole("link", { name: "Avisos, 3 não lidos" })).toBeVisible();
+    expect(within(screen.getAllByRole("navigation")[0]).queryByRole("link", { name: /Avisos/ })).toBeNull();
+  });
+
+  it("marca o mercadinho como em breve sem tirar o link", () => {
+    render(
+      <AppShell usuario={admin}>
+        <span />
+      </AppShell>,
+    );
+    expect(within(barraLateral()).getByRole("link", { name: /Mercadinho.*Em breve/ })).toHaveAttribute("href", "/mercadinho");
+  });
+
   it("dá ao celular quatro destinos e leva o resto em Mais", () => {
     render(
       <AppShell usuario={voluntario}>
@@ -61,7 +80,6 @@ describe("AppShell", () => {
     fireEvent.click(within(barraInferior()).getByRole("button", { name: "Mais" }));
     const folha = screen.getByRole("dialog");
     expect(within(folha).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
-      "/avisos",
       "/acampamentos",
       "/estrutura",
     ]);
