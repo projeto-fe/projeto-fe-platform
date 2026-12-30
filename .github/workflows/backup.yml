@@ -1,0 +1,68 @@
+# Cópia diária do banco e semanal dos arquivos (docs/backup.md).
+# O repositório é público: só sai daqui arquivo cifrado com a chave pública, e nenhum
+# segredo do GitHub consegue abri-lo. Os logs também são públicos.
+name: Backup
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 03:00 em São Paulo
+  workflow_dispatch:
+    inputs:
+      arquivos:
+        description: Copiar também os arquivos
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # guarda a conexão do banco; só a main usa
+    environment: banco-producao
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Instalar o PostgreSQL 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar o banco e provar que volta
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          LC_ALL: C.UTF-8
+        run: |
+          test -s scripts/backup/chave-publica.pem || { echo "::error::Falta a chave pública (docs/backup.md)."; exit 1; }
+          ./scripts/backup/fazer.sh "$RUNNER_TEMP/banco"
+          ./scripts/backup/conferir.sh "$RUNNER_TEMP/banco"
+          tar -czf - -C "$RUNNER_TEMP" banco \
+            | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out banco.tar.gz.enc scripts/backup/chave-publica.pem
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: banco-${{ github.run_id }}
+          path: banco.tar.gz.enc
+          retention-days: 30
+      # Arquivos pesam mais: uma vez por semana, para caber na cota gratuita.
+      - name: Ver se é dia de copiar os arquivos
+        id: dia
+        env:
+          PEDIU: ${{ inputs.arquivos }}
+        run: |
+          if [ "$PEDIU" = "true" ] || [ "$(date +%u)" = "7" ]; then echo "sim=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Copiar os arquivos
+        if: steps.dia.outputs.sim == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node scripts/backup/arquivos.mjs "$RUNNER_TEMP/arquivos"
+          tar -czf - -C "$RUNNER_TEMP" arquivos \
+            | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out arquivos.tar.gz.enc scripts/backup/chave-publica.pem
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.dia.outputs.sim == 'true'
+        with:
+          name: arquivos-${{ github.run_id }}
+          path: arquivos.tar.gz.enc
+          retention-days: 15

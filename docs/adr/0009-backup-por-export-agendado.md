@@ -33,3 +33,10 @@ restaurado não é backup.
 - Se o instituto passar a pagar o plano Pro, esta decisão é revista e o backup gerenciado
   substitui a rotina.
 - A data do teste de restauração fica registrada neste arquivo quando ele acontecer.
+
+## Implementação (2026-12-29)
+
+Roda no GitHub Actions deste repositório e fica como artefato. Como o repositório é público,
+qualquer pessoa com conta baixa o artefato: aceitamos isso, **revendo a restrição acima de não usar
+armazenamento com link público**, porque a cópia sai cifrada com chave pública e a privada não passa
+pelo GitHub. A cópia é conferida por restauração a cada execução. Passo a passo em [`docs/backup.md`](../backup.md).
