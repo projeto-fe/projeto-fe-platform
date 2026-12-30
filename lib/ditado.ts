@@ -4,7 +4,7 @@
  * branco, e a pessoa confere tudo antes de gravar.
  */
 
-type Crianca = { id: string; nome: string };
+type Crianca = { id: string; nome: string; apelido?: string | null };
 
 const normalizar = (texto: string) =>
   texto
@@ -21,6 +21,24 @@ type Nome = { tipo: "nome"; ids: string[]; falado: string; antes: string[] };
 type Verbo<C> = { tipo: "verbo"; chave: C; unilateral: boolean; antes: string[] };
 type Item<C> = Nome | Verbo<C>;
 
+/** Quantas palavras, a partir de `i`, são este nome. Zero se não for. */
+function casar(palavras: string[], i: number, nome: string) {
+  const partes = separar(nome).filter((p) => !PARTICULAS.has(p));
+  if (partes[0] !== palavras[i]) return 0;
+
+  let fim = i + 1;
+  let parte = 1;
+  for (let j = fim; j < palavras.length; j++) {
+    if (PARTICULAS.has(palavras[j]) && palavras[j] !== "e") continue;
+    const achada = partes.indexOf(palavras[j], parte);
+    if (achada < 0) break;
+    parte = achada + 1;
+    fim = j + 1;
+  }
+
+  return fim - i;
+}
+
 /**
  * Nome começa sempre pelo primeiro nome. Quanto mais partes casam, mais
  * específico: "Maria Alves" ganha de "Maria". Empate é dúvida.
@@ -30,21 +48,15 @@ function acharNome(palavras: string[], i: number, criancas: Crianca[]) {
   let ids: string[] = [];
 
   for (const crianca of criancas) {
-    const partes = separar(crianca.nome).filter((p) => !PARTICULAS.has(p));
-    if (partes[0] !== palavras[i]) continue;
+    // O apelido vale como outro nome da mesma criança; conta o que casar mais.
+    const casado = Math.max(
+      casar(palavras, i, crianca.nome),
+      crianca.apelido ? casar(palavras, i, crianca.apelido) : 0,
+    );
+    if (!casado) continue;
 
-    let fim = i + 1;
-    let parte = 1;
-    for (let j = fim; j < palavras.length; j++) {
-      if (PARTICULAS.has(palavras[j]) && palavras[j] !== "e") continue;
-      const achada = partes.indexOf(palavras[j], parte);
-      if (achada < 0) break;
-      parte = achada + 1;
-      fim = j + 1;
-    }
-
-    if (fim - i > tamanho) [tamanho, ids] = [fim - i, [crianca.id]];
-    else if (fim - i === tamanho) ids.push(crianca.id);
+    if (casado > tamanho) [tamanho, ids] = [casado, [crianca.id]];
+    else if (casado === tamanho) ids.push(crianca.id);
   }
 
   return { tamanho, ids };
@@ -232,13 +244,17 @@ export type SugestaoDeLancamento = {
 export function entenderLancamento(
   texto: string,
   contexto: {
-    criancas: { id: string; nome_completo: string }[];
+    criancas: { id: string; nome_completo: string; apelido?: string | null }[];
     motivos: Motivo[];
     atividades: { id: string; nome: string }[];
   },
 ): SugestaoDeLancamento {
   const palavras = separar(texto);
-  const criancas = contexto.criancas.map((c) => ({ id: c.id, nome: c.nome_completo }));
+  const criancas = contexto.criancas.map((c) => ({
+    id: c.id,
+    nome: c.nome_completo,
+    apelido: c.apelido,
+  }));
   const itens = ler(palavras, criancas, detectorDeMotivo(contexto.motivos));
   const { grupos, deFora } = agrupar(itens);
 

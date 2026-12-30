@@ -16,11 +16,15 @@ export type ImagemDaCrianca = {
   }[];
 };
 
+/** Numeração infantil primeiro, depois letras, na ordem do banco. */
+export const TAMANHOS_DE_UNIFORME = ["4", "6", "8", "10", "12", "14", "16", "PP", "P", "M", "G", "GG"] as const;
+
 export type ValoresDaCrianca = {
   id?: string;
   /** Gerada pelo banco, nunca digitada. Ausente enquanto a criança não existe. */
   matricula?: number;
   nome_completo?: string;
+  apelido?: string | null;
   data_nascimento?: string;
   tem_problema_saude?: boolean;
   observacao_saude?: string | null;
@@ -54,6 +58,7 @@ type LinhaDoBanco = {
   id: string;
   matricula: number;
   nome_completo: string;
+  apelido: string | null;
   data_nascimento: string;
   tem_problema_saude: boolean;
   observacao_saude: string | null;
@@ -78,6 +83,7 @@ export function montarValores(
     id: crianca.id,
     matricula: crianca.matricula,
     nome_completo: crianca.nome_completo,
+    apelido: crianca.apelido,
     data_nascimento: crianca.data_nascimento,
     tem_problema_saude: crianca.tem_problema_saude,
     observacao_saude: crianca.observacao_saude,

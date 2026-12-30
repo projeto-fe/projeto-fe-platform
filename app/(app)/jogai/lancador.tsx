@@ -38,7 +38,7 @@ type Bloco = { chave: number; criancaIds: string[]; motivoId: string };
 const blocoVazio = (): Bloco => ({ chave: 0, criancaIds: [], motivoId: "" });
 
 type Props = {
-  criancas: { id: string; nome_completo: string }[];
+  criancas: { id: string; nome_completo: string; apelido?: string | null }[];
   motivos: Motivo[];
   atividades: { id: string; nome: string }[];
 };

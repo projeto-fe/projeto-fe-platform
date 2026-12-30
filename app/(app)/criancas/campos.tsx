@@ -23,9 +23,7 @@ import { enviarFotoDaCrianca, removerFotoDaCrianca } from "./actions";
 import { Boletins } from "./boletins";
 import { UsoDeImagem } from "./uso-de-imagem";
 
-import type { Atividade, ValoresDaCrianca } from "./valores";
-
-const TAMANHOS_DE_UNIFORME = ["PP", "P", "M", "G", "GG"];
+import { TAMANHOS_DE_UNIFORME, type Atividade, type ValoresDaCrianca } from "./valores";
 
 /**
  * Os campos do cadastro, sem casca.
@@ -134,6 +132,16 @@ export function CamposDaCrianca({
             obrigatorio
             defaultValue={valores.data_nascimento}
             max={hoje}
+          />
+          <Campo
+            id="apelido"
+            name="apelido"
+            rotulo="Apelido"
+            colunas={6}
+            maxLength={40}
+            defaultValue={valores.apelido ?? ""}
+            autoComplete="off"
+            ajuda="Como a equipe chama. Vale na busca e no ditado."
           />
         </GradeDeCampos>
       </SecaoDoFormulario>

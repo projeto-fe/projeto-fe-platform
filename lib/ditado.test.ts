@@ -80,3 +80,24 @@ describe("entenderChamada", () => {
     expect(chamada(frase)).toEqual(esperado);
   });
 });
+
+describe("apelido", () => {
+  const turma = [
+    { id: "carlos-a", nome: "Carlos Andrade Souza", apelido: "Carlinhos" },
+    { id: "carlos-b", nome: "Carlos Barros Lima", apelido: null },
+  ];
+
+  it("acha pelo apelido quem o primeiro nome deixaria em dúvida", () => {
+    expect(entenderChamada("chegou o Carlinhos", turma).presencas).toEqual([
+      { criancaId: "carlos-a", status: "presente" },
+    ]);
+  });
+
+  it("não conta a mesma criança duas vezes quando apelido e nome começam igual", () => {
+    const bia = [{ id: "bia", nome: "Beatriz Alves", apelido: "Beatriz" }];
+    expect(entenderChamada("a Beatriz faltou", bia)).toEqual({
+      presencas: [{ criancaId: "bia", status: "falta" }],
+      naoIdentificados: [],
+    });
+  });
+});
