@@ -238,7 +238,7 @@ export function SecaoDoFormulario({
     <section
       id={id}
       aria-labelledby={id ? `${id}-titulo` : undefined}
-      className="grid gap-4 border-t border-line py-6 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)] md:gap-8"
+      className="grid gap-4 border-t border-line py-6 first:border-t-0 first:pt-0 last:pb-0 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] lg:gap-8"
     >
       <div className="flex flex-col gap-1">
         <h3 id={id ? `${id}-titulo` : undefined} className="text-md font-semibold">
