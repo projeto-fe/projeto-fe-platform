@@ -54,7 +54,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "jest-axe": "^11.0.0",
-    "jsdom": "^30.0.1",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.0"
